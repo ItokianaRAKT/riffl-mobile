@@ -1,0 +1,54 @@
+package com.aucta.riffl.domain
+
+import com.aucta.riffl.data.AudioFile
+import com.aucta.riffl.data.Decision
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ReviewSessionTest {
+    private fun track(name: String) = Track("/m/$name.mp3", name, null, "", "mp3")
+    private val session = ReviewSession(listOf(track("a"), track("b")))
+
+    @Test
+    fun decisionsAdvanceAndCount() {
+        val done = session.decide(Decision.KEEP).decide(Decision.DELETE)
+
+        assertTrue(done.isComplete)
+        assertNull(done.current)
+        assertEquals(1, done.count(Decision.KEEP))
+        assertEquals(1, done.count(Decision.DELETE))
+        assertEquals(0, done.count(Decision.SKIP))
+    }
+
+    @Test
+    fun undoReturnsToPreviousTrack() {
+        val undone = session.decide(Decision.SKIP).undo()
+
+        assertEquals("a", undone.current?.title)
+        assertFalse(undone.canUndo)
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun cannotDecidePastTheEnd() {
+        session.decide(Decision.KEEP).decide(Decision.KEEP).decide(Decision.KEEP)
+    }
+
+    @Test
+    fun replaceCurrentOnlyTouchesCurrentTrack() {
+        val renamed = session.decide(Decision.KEEP).replaceCurrent(track("B2"))
+
+        assertEquals(listOf("a", "B2"), renamed.tracks.map { it.title })
+    }
+
+    @Test
+    fun folderComesFromRelativePath() {
+        fun file(relative: String) = AudioFile("/root/$relative", relative, "x.mp3", "x", null, "mp3", 1, "")
+
+        assertEquals("Artist/Album", file("Artist/Album/x.mp3").toTrack().folder)
+        assertEquals("Artist\\Album", file("Artist\\Album\\x.mp3").toTrack().folder)
+        assertEquals("", file("x.mp3").toTrack().folder)
+    }
+}

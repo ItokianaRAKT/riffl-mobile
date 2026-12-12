@@ -1,9 +1,8 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
     <string name="app_name">Riffl</string>
 
     <!-- Common -->
     <string name="retry">Réessayer</string>
-    <string name="cancel">Annuler</string>
     <string name="library">Bibliothèque</string>
 
     <!-- Errors (backend codes, see riffl-backend README) -->
@@ -32,5 +31,38 @@
     <string name="server_label">Serveur</string>
     <string name="server_connect">Se connecter</string>
     <string name="server_invalid">Adresse invalide. Exemple : 192.168.1.20:3000</string>
-    <string name="server_edit">Modifier l’adresse du serveur</string>
+
+    <!-- Session -->
+    <string name="session_caption">Session de tri</string>
+    <string name="session_now_playing">Morceau en cours</string>
+    <string name="session_loading">Analyse du dossier…</string>
+    <string name="session_empty">Aucun fichier audio dans ce dossier.</string>
+    <string name="session_unknown_artist">Artiste inconnu</string>
+    <string name="session_progress">%1$02d / %2$02d</string>
+    <string name="session_progress_description" tools:ignore="PluralsCandidate">Morceau %1$d sur %2$d</string>
+    <string name="session_undo">Annuler la dernière décision</string>
+    <string name="session_play">Lecture</string>
+    <string name="session_pause">Pause</string>
+    <string name="session_back_15">Reculer de 15 secondes</string>
+    <string name="session_forward_15">Avancer de 15 secondes</string>
+    <string name="session_seek">Position de lecture</string>
+    <string name="session_playback_error">Lecture impossible pour ce fichier.</string>
+    <string name="decision_delete">Delete</string>
+    <string name="decision_archive">Archive</string>
+    <string name="decision_keep">Keep</string>
+    <string name="decision_note">DELETE : la suppression reste à confirmer.</string>
+
+    <!-- Summary -->
+    <string name="summary_caption">Session terminée</string>
+    <string name="summary_title">Dossier trié</string>
+    <plurals name="summary_total">
+        <item quantity="one">%d morceau traité</item>
+        <item quantity="many">%d morceaux traités</item>
+        <item quantity="other">%d morceaux traités</item>
+    </plurals>
+    <string name="summary_kept">Gardés</string>
+    <string name="summary_archived">Archivés</string>
+    <string name="summary_deleted">À supprimer</string>
+    <string name="summary_note">Les fichiers marqués DELETE attendent dans riffl/delete/ : supprimez-les vous-même une fois sûr.</string>
+    <string name="summary_other_folder">Choisir un autre dossier</string>
 </resources>
