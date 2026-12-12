@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The Riffl backend is a self-hosted server on the user's own machine or LAN, served over
-     plain HTTP (see riffl-backend). Its address is user-entered, so cleartext cannot be limited
-     to a fixed domain list. -->
-<network-security-config>
-    <base-config cleartextTrafficPermitted="true"/>
-</network-security-config>

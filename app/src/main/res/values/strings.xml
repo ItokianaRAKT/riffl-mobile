@@ -1,3 +1,76 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
     <string name="app_name">Riffl</string>
+
+    <!-- Common -->
+    <string name="retry">Réessayer</string>
+    <string name="library">Bibliothèque</string>
+
+    <!-- Errors (StorageException codes) -->
+    <string name="error_path_not_accessible">Accès refusé à ce dossier.</string>
+    <string name="error_file_not_found">Ce fichier n’existe plus.</string>
+    <string name="error_title_invalid">Titre invalide (vide ou caractères interdits).</string>
+    <string name="error_title_too_long">Titre trop long pour un nom de fichier.</string>
+    <string name="error_name_conflict">Un fichier porte déjà ce nom.</string>
+    <string name="error_tag_write">Impossible d’écrire les tags de ce fichier.</string>
+    <string name="error_move_failed">Impossible de déplacer ce fichier.</string>
+    <string name="error_rename_failed">Impossible de renommer ce fichier.</string>
+
+    <!-- Sources (design/explorateur.jpg) -->
+    <string name="back">Retour</string>
+    <string name="sources_caption">Sélection du dossier</string>
+    <string name="sources_title">Choisir une source</string>
+    <string name="sources_subtitle">Sélectionnez le dossier de musique à trier sur cet appareil.</string>
+    <string name="sources_selected">Sélectionné</string>
+    <string name="sources_browse">Parcourir un autre dossier…</string>
+    <string name="sources_start">Lancer le tri</string>
+    <plurals name="sources_track_count">
+        <item quantity="one">%d titre</item>
+        <item quantity="many">%d titres</item>
+        <item quantity="other">%d titres</item>
+    </plurals>
+    <string name="library_note">Chaque décision déplace le fichier dans un dossier riffl/ voisin : rien n’est effacé.</string>
+
+    <!-- Session -->
+    <string name="session_caption">Session de tri</string>
+    <string name="session_now_playing">Morceau en cours</string>
+    <string name="session_loading">Analyse du dossier…</string>
+    <string name="session_empty">Aucun fichier audio dans ce dossier.</string>
+    <string name="session_unknown_artist">Artiste inconnu</string>
+    <string name="session_progress">%1$02d / %2$02d</string>
+    <string name="session_progress_description" tools:ignore="PluralsCandidate">Morceau %1$d sur %2$d</string>
+    <string name="session_undo">Annuler la dernière décision</string>
+    <string name="session_play">Lecture</string>
+    <string name="session_pause">Pause</string>
+    <string name="session_back_15">Reculer de 15 secondes</string>
+    <string name="session_forward_15">Avancer de 15 secondes</string>
+    <string name="session_seek">Position de lecture</string>
+    <string name="session_playback_error">Lecture impossible pour ce fichier.</string>
+    <string name="decision_delete">Delete</string>
+    <string name="decision_archive">Archive</string>
+    <string name="decision_keep">Keep</string>
+    <string name="decision_note">DELETE : la suppression reste à confirmer.</string>
+
+    <!-- Track editing -->
+    <string name="edit_open">Modifier le titre et l’artiste</string>
+    <string name="edit_title">Modifier le morceau</string>
+    <string name="edit_title_label">Titre</string>
+    <string name="edit_artist_label">Artiste</string>
+    <string name="edit_artist_hint">Vide : l’artiste actuel est conservé.</string>
+    <string name="edit_title_required">Le titre est obligatoire.</string>
+    <string name="edit_note">Les tags sont réécrits et le fichier est renommé d’après le titre.</string>
+    <string name="edit_save">Enregistrer</string>
+
+    <!-- Summary -->
+    <string name="summary_caption">Session terminée</string>
+    <string name="summary_title">Dossier trié</string>
+    <plurals name="summary_total">
+        <item quantity="one">%d morceau traité</item>
+        <item quantity="many">%d morceaux traités</item>
+        <item quantity="other">%d morceaux traités</item>
+    </plurals>
+    <string name="summary_kept">Gardés</string>
+    <string name="summary_archived">Archivés</string>
+    <string name="summary_deleted">À supprimer</string>
+    <string name="summary_note">Les fichiers marqués DELETE attendent dans riffl/delete/ : supprimez-les vous-même une fois sûr.</string>
+    <string name="summary_other_folder">Choisir un autre dossier</string>
 </resources>
