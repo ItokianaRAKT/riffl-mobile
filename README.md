@@ -1,80 +1,106 @@
 # Riffl (Android)
 
-Native Android client for **Riffl**: review a music folder track by track and sort each file into
-**keep**, **archive** or **delete**. Files live on the computer that runs
-[`riffl-backend`](../riffl-backend); the phone browses, streams and sorts them over the local network.
+Standalone Android app for **Riffl**: review a music folder on your phone track by track and sort
+each file into **keep**, **archive** or **delete**. Everything happens on the device: no server,
+no account, no network access (the app does not even request the `INTERNET` permission).
 
 Kotlin, Jetpack Compose, Material 3. The UI follows `design/interface.png` (sorting session) and
-`design/explorateur.jpg` (folder selection). It is a separate app from `riffl-web`, not a port of it.
+`design/explorateur.jpg` (folder selection). `../riffl-web` and `../riffl-backend` describe the
+product's behavior; they are references, not runtime dependencies.
 
 ## Running it
 
-1. Start the backend on your computer: `cd riffl-backend && npm install && npm run dev` (port 3000).
-2. Build and install the app: `./gradlew installDebug` (or Run from Android Studio).
-3. Point the app at the backend: on the folder screen, tap **Modifier** next to *Serveur*.
-   - Emulator: the default `10.0.2.2:3000` already reaches your computer.
-   - Phone: your computer's LAN address, e.g. `192.168.1.20:3000`, on the same Wi-Fi.
+1. Build and install: `./gradlew installDebug` (or Run from Android Studio). Android 8.0+ (API 26).
+2. On the folder screen, tap **Parcourir un autre dossier…** and pick a music folder in the system
+   picker, then **Utiliser ce dossier** / **Autoriser**.
 
-The address is checked with `GET /health` before it is saved.
+That is the only setup. No runtime permission is asked: the folder picker's grant is the user's
+consent, and it covers reading, moving, renaming and re-tagging the files inside that folder. The
+grant is persisted, so the folder stays in the list across restarts.
+
+To try it on an emulator, push some audio first, e.g. `adb push *.mp3 /sdcard/Music/`.
 
 ## Using it
 
-- **Choisir une source**: folders you used before, with their track count from the last scan.
-  **Parcourir un autre dossier…** browses the server's folders (system back goes up one folder).
+- **Choisir une source**: folders you picked before, with their track count from the last scan.
 - **Lancer le tri** scans the folder and starts the session. Each track autoplays.
 - Decide with the dock buttons, or swipe the cover: **←** delete, **→** keep, **↓** archive.
-- **↶** next to the counter undoes the last decision. The pencil next to *Morceau en cours*
-  (or a tap on the title) edits the title and artist.
+- **↶** next to the counter undoes the last decision, even one made before the app was closed.
+  The pencil next to *Morceau en cours* (or a tap on the title) edits the title and artist.
 - **Bibliothèque** opens the folder screen on top of the session; **Retour** resumes it.
 
-## How sorting maps to the backend
+## File organization
 
-| App | Backend | Effect on disk |
-| --- | --- | --- |
-| Keep | `POST /action` `keep` | moved to `<folder>/riffl/keep/` |
-| Archive | `POST /action` `skip` | moved to `<folder>/riffl/skip/` |
-| Delete | `POST /action` `delete` | moved to `<folder>/riffl/delete/`, nothing is erased |
-| Undo | `POST /action/undo` | last move reverted (backend keeps this history in memory only) |
-| Edit | `POST /action/rename` | tags written, file renamed after the title |
+Riffl keeps the web product's physical organization. Picking a folder and starting a session
+creates, inside it:
 
-Rules kept from the web app: a track that plays to its end is archived (`skip`); a blank artist
-keeps the existing tag; title validation is left to the backend, whose error codes are shown as
-French messages. Rescanning a folder resumes where you stopped, since the backend ignores `riffl/`.
+```
+<folder>/riffl/keep/     tracks marked KEEP
+<folder>/riffl/skip/     tracks marked ARCHIVE
+<folder>/riffl/delete/   tracks marked DELETE
+```
 
-The backend has no authentication, so the app has none either: the only "login" is the server address.
+| Action | Effect on storage |
+| --- | --- |
+| Keep | file moved to `riffl/keep/` |
+| Archive | file moved to `riffl/skip/` |
+| Delete | file moved to `riffl/delete/`; **nothing is erased**, you remove them yourself later |
+| Undo | last move of this folder reverted (history kept in Room, survives restarts) |
+| Edit | tags written into the file, then the file renamed after the title |
+
+A scan lists audio files (`mp3`, `m4a`, `mp4`, `wav`, `ogg`, `flac`) in the folder and its
+subfolders, skipping hidden entries and every `riffl/` folder, so already sorted tracks never come
+back and a new session resumes where the last one stopped. A move never replaces a file: a name
+already taken in the target folder is reported instead.
+
+Rules kept from the web app: a track that plays to its end is archived; a blank artist keeps the
+existing tag; titles with path separators, `..` or characters shared storage rejects are refused.
 
 ## Architecture
 
 ```
 app/src/main/java/com/aucta/riffl/
-├── RifflApplication.kt   # AppContainer: manual DI (OkHttp, API, settings, player factory), Coil loader
+├── RifflApplication.kt   # AppContainer: manual DI (library, history, recent folders, player factory)
 ├── MainActivity.kt       # edge-to-edge host
-├── data/                 # RifflApi (OkHttp + kotlinx.serialization), DTOs, server address, recent folders
-├── domain/               # ReviewSession: pure session state (cursor, decisions, undo, rename)
+├── data/
+│   ├── MusicLibrary.kt   # scan, sort into riffl/, undo, rename: Riffl's rules, storage-agnostic
+│   ├── DocumentStore.kt  # the few filesystem calls MusicLibrary needs + StorageException codes
+│   ├── SafDocumentStore.kt # DocumentStore over the Storage Access Framework, folder grant helper
+│   ├── AudioTags.kt      # jaudiotagger tag writing
+│   ├── SortHistory.kt    # Room: one row per move, per folder, for undo
+│   └── RecentFolders.kt  # picked folders and their last track count (SharedPreferences)
+├── domain/               # ReviewSession: pure session state (cursor, decisions, restore, rename)
 └── ui/
-    ├── RifflNavHost.kt   # type-safe routes: Sources → Browse, Sources → Session
+    ├── RifflNavHost.kt   # type-safe routes: Sources → Session; launches the folder picker
     ├── common/           # header, pill button, caption, error-code messages
-    ├── library/          # Sources and Browse screens + ViewModels
+    ├── library/          # Sources screen + ViewModel
     ├── session/          # Session screen, ViewModel, ExoPlayer wrapper, swipe, dock, summary, edit sheet
     └── theme/            # palette sampled from the designs, DM Serif Display + IBM Plex Mono
 ```
 
-MVVM with one `StateFlow` of immutable UI state per screen. There is no repository layer: `RifflApi`
-already is the single data source, and a pass-through wrapper would add nothing.
+MVVM with one `StateFlow` of immutable UI state per screen; storage work runs on `Dispatchers.IO`.
+The files are the source of truth: a session is rebuilt by scanning what is left outside `riffl/`,
+and Room only remembers how to put sorted files back.
+
+Why the Storage Access Framework rather than MediaStore: Riffl must create `riffl/` folders and move
+files between arbitrary folders. With MediaStore, every move or edit of a file the app did not create
+needs its own consent dialog, and folders cannot be created directly. One folder grant through SAF
+covers all of it.
 
 ### Dependencies
 
 | Library | Why |
 | --- | --- |
-| Navigation Compose | back stack across Sources, Browse and Session |
+| Navigation Compose, kotlinx.serialization | type-safe routes; recent folders stored as JSON |
 | Lifecycle ViewModel / runtime Compose | screen state that survives rotation |
-| OkHttp + kotlinx.serialization | five JSON endpoints; Retrofit would add little |
-| Media3 ExoPlayer | streaming with HTTP Range seeking, audio focus |
-| Coil 3 | cover art (`GET /cover`) with caching, sharing the OkHttp client |
-| Robolectric, Roborazzi, MockWebServer (tests only) | JVM screen rendering and HTTP fakes |
+| Media3 ExoPlayer | plays the document URI directly, audio focus, seeking |
+| Room | sorting history for undo across restarts |
+| jaudiotagger | writes title/artist tags (Android can read tags, not write them) |
+| Coil 3 | displays the embedded cover art |
+| Robolectric, Roborazzi (tests only) | JVM screen rendering |
 
-Icons are vector drawables in `res/drawable` rather than the large icons artifact. Fonts are bundled
-(OFL licenses in `assets/licenses`).
+Lightweight preferences use `SharedPreferences` (one list of folders): DataStore would add a
+dependency for no gain here.
 
 ## Tests
 
@@ -82,6 +108,11 @@ Icons are vector drawables in `res/drawable` rather than the large icons artifac
 ./gradlew testDebugUnitTest   # unit, ViewModel and Robolectric UI tests
 ./gradlew lintDebug
 ```
+
+`MusicLibrary` and `SessionViewModel` are tested against a real temporary folder of real audio files
+(`test/resources/audio`) and an in-memory Room database: scanning, the `riffl/` layout, moves,
+name conflicts, undo (also after a restart and after a file vanished), tag writing and renaming are
+checked on actual files. `SafDocumentStore` itself only runs on a device.
 
 Screen tests render on the JVM and write screenshots to `app/build/outputs/roborazzi/` (Pixel 7,
 small phone, landscape) — useful to compare with `design/`. They are not compared against golden
@@ -91,7 +122,6 @@ images.
 
 - No background playback: leaving the app or opening the folder screen pauses the track.
 - Landscape and very short windows scroll the single-column layout instead of using two panes.
-- Cleartext HTTP is allowed for any host, because the backend is a self-hosted HTTP server at a
-  user-entered address.
-- Not run on a device or emulator during development: verified with unit, Robolectric UI and
-  screenshot tests, plus the API client against a running backend.
+- Moves rely on the provider supporting `DocumentsContract.moveDocument` (local storage and SD
+  cards do); cloud providers shown in the picker may refuse, which is reported as a move error.
+- Not yet run on a device or emulator: verified with unit, Robolectric UI and screenshot tests.
