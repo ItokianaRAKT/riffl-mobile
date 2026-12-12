@@ -1,3 +1,36 @@
 <resources>
     <string name="app_name">Riffl</string>
+
+    <!-- Common -->
+    <string name="retry">Réessayer</string>
+    <string name="cancel">Annuler</string>
+    <string name="library">Bibliothèque</string>
+
+    <!-- Errors (backend codes, see riffl-backend README) -->
+    <string name="error_network">Serveur injoignable. Vérifiez l’adresse et que le backend tourne.</string>
+    <string name="error_path_not_found">Ce dossier n’existe plus.</string>
+    <string name="error_path_not_accessible">Accès refusé à ce dossier.</string>
+    <string name="error_file_not_found">Ce fichier n’existe plus.</string>
+    <string name="error_nothing_to_undo">Rien à annuler : le serveur a peut-être redémarré.</string>
+    <string name="error_title_invalid">Titre invalide (vide ou caractères interdits).</string>
+    <string name="error_title_too_long">Titre trop long pour un nom de fichier.</string>
+    <string name="error_name_conflict">Un fichier porte déjà ce nom.</string>
+    <string name="error_already_sorted">Ce morceau a déjà été trié.</string>
+    <string name="error_tag_write">Impossible d’écrire les tags de ce fichier.</string>
+
+    <!-- Library -->
+    <string name="library_caption">Bibliothèque</string>
+    <string name="library_title">Choisir un dossier</string>
+    <string name="library_up">Dossier parent</string>
+    <string name="library_empty">Aucun sous-dossier ici.</string>
+    <string name="library_start">Trier ce dossier</string>
+    <string name="library_note">Chaque décision déplace le fichier dans riffl/&lt;décision&gt;/ à côté de lui.</string>
+
+    <!-- Server -->
+    <string name="server_title">Adresse du serveur</string>
+    <string name="server_hint">Adresse IP et port de l’ordinateur qui exécute le backend Riffl (npm run dev).</string>
+    <string name="server_label">Serveur</string>
+    <string name="server_connect">Se connecter</string>
+    <string name="server_invalid">Adresse invalide. Exemple : 192.168.1.20:3000</string>
+    <string name="server_edit">Modifier l’adresse du serveur</string>
 </resources>
