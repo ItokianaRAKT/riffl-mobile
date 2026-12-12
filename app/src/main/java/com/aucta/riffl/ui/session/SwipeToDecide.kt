@@ -64,7 +64,7 @@ fun swipeDecision(offset: Offset, size: IntSize): DecisionStyle? =
 /**
  * Lets [content] be dragged toward a decision. The decision color and icon fade in as the drag
  * nears the threshold; releasing past it calls [onDecide], and the card springs back either way
- * (the next track replaces it once the backend has moved the file).
+ * (the next track replaces it once the file has been moved).
  */
 @Composable
 fun SwipeToDecide(

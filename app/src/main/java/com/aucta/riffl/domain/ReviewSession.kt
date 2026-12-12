@@ -1,6 +1,5 @@
 package com.aucta.riffl.domain
 
-import com.aucta.riffl.data.AudioFile
 import com.aucta.riffl.data.Decision
 
 data class Track(
@@ -17,16 +16,6 @@ data class Track(
 ) {
     val extension: String get() = name.substringAfterLast('.', "")
 }
-
-fun AudioFile.toTrack() = Track(
-    uri = path,
-    parent = path.take(path.lastIndexOfAny(charArrayOf('/', '\\')).coerceAtLeast(0)),
-    name = name,
-    title = title,
-    artist = artist,
-    // The backend may run on Windows, where relative paths use backslashes.
-    folder = relativePath.take(relativePath.lastIndexOfAny(charArrayOf('/', '\\')).coerceAtLeast(0)),
-)
 
 /**
  * A sorting pass, as in the web app: tracks are reviewed in scan order and each decision advances
