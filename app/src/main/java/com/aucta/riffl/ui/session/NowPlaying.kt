@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -57,6 +58,7 @@ import com.aucta.riffl.ui.theme.MonoLabel
 import com.aucta.riffl.ui.theme.TrackInactive
 
 private const val SEEK_STEP_MS = 15_000L
+const val COVER_TAG = "cover"
 
 /** Cover, track info and transport. [compact] trades the flexible cover height for a fixed one (scrolling parent). */
 @Composable
@@ -66,6 +68,7 @@ fun ColumnScope.NowPlaying(
     playback: PlaybackState,
     actions: SessionActions,
     compact: Boolean,
+    busy: Boolean,
 ) {
     BoxWithConstraints(
         (if (compact) Modifier.padding(vertical = 8.dp) else Modifier.weight(1f)).fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 4.dp),
@@ -73,7 +76,14 @@ fun ColumnScope.NowPlaying(
     ) {
         // A square of ~2/3 of the width as in the design, shrinking when height runs out.
         val side = if (compact) 200.dp else minOf(maxWidth * 0.72f, maxHeight)
-        Cover(coverUrl, Modifier.size(side))
+        SwipeToDecide(
+            track.path,
+            enabled = !busy,
+            onDecide = { actions.onDecide(it.decision) },
+            modifier = Modifier.testTag(COVER_TAG),
+        ) {
+            Cover(coverUrl, Modifier.size(side))
+        }
     }
     Column(Modifier.padding(horizontal = ScreenPadding).padding(top = 16.dp, bottom = 12.dp)) {
         TrackInfo(track, actions.onEdit)
