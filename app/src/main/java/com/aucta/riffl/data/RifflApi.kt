@@ -26,8 +26,9 @@ class RifflApi(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    suspend fun health() {
-        execute(Request.Builder().url(url("health")).build())
+    /** Checks that [server] (default: the current address) answers `GET /health`. */
+    suspend fun health(server: HttpUrl = baseUrl()) {
+        execute(Request.Builder().url(server.newBuilder().addPathSegment("health").build()).build())
     }
 
     suspend fun scan(folderPath: String): ScanResult =
