@@ -3,6 +3,7 @@ package com.aucta.riffl.ui.session
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -75,7 +76,7 @@ fun ColumnScope.NowPlaying(
         Cover(coverUrl, Modifier.size(side))
     }
     Column(Modifier.padding(horizontal = ScreenPadding).padding(top = 16.dp, bottom = 12.dp)) {
-        TrackInfo(track)
+        TrackInfo(track, actions.onEdit)
         Spacer(Modifier.height(8.dp))
         Progress(playback, actions.onSeekTo)
         Transport(playback, actions)
@@ -95,11 +96,19 @@ private fun Cover(url: String?, modifier: Modifier) {
 }
 
 @Composable
-private fun TrackInfo(track: Track) {
-    Text(stringResource(R.string.session_now_playing).uppercase(), style = MonoLabel, color = InkSoft)
+private fun TrackInfo(track: Track, onEdit: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.session_now_playing).uppercase(), Modifier.weight(1f), style = MonoLabel, color = InkSoft)
+        IconButton(onClick = onEdit, Modifier.size(40.dp)) {
+            Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.edit_open), Modifier.size(18.dp), tint = InkSoft)
+        }
+    }
     Text(
         track.title,
-        Modifier.fillMaxWidth().basicMarquee(),
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = stringResource(R.string.edit_open), onClick = onEdit)
+            .basicMarquee(),
         style = MaterialTheme.typography.displayMedium,
         color = Ink,
         maxLines = 1,

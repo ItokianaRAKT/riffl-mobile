@@ -100,6 +100,9 @@ fun RifflNavHost(container: AppContainer) {
                     onSeekBy = vm::seekBy,
                     onPause = vm::pause,
                     onErrorShown = vm::errorShown,
+                    onEdit = vm::openEditor,
+                    onCloseEditor = vm::closeEditor,
+                    onRename = vm::rename,
                 ),
             )
         }

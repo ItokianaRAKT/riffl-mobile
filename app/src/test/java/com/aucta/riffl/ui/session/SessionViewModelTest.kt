@@ -30,8 +30,9 @@ class FakePlayback : AudioPlayback {
     override val state = MutableStateFlow(PlaybackState())
     override var onEnded: () -> Unit = {}
     var loaded: String? = null
+    var loadedAt = 0L
     var stopped = false
-    override fun load(url: String) { loaded = url }
+    override fun load(url: String, startAtMs: Long) { loaded = url; loadedAt = startAtMs }
     override fun toggle() {}
     override fun pause() {}
     override fun seekTo(positionMs: Long) {}
@@ -131,5 +132,43 @@ class SessionViewModelTest {
         idle()
 
         assertEquals("/m/b.mp3", loadedPath())
+    }
+
+    @Test
+    fun renameSwapsTrackAndResumesStreamWhereItWas() = runTest {
+        player.state.value = PlaybackState(positionMs = 42_000)
+        respond(200, """{"success":true,"path":"/m/Night Drive.mp3","previousPath":"/m/a.mp3","title":"Night Drive","artist":null}""")
+        vm.openEditor()
+        vm.rename(" Night Drive ", "  ")
+        idle()
+
+        server.takeRequest() // scan
+        assertEquals("""{"path":"/m/a.mp3","title":"Night Drive"}""", server.takeRequest().body?.utf8())
+        val track = vm.state.value.session!!.current!!
+        assertEquals("/m/Night Drive.mp3", track.path)
+        assertEquals("Night Drive", track.title)
+        assertNull(vm.state.value.editor)
+        assertEquals("/m/Night Drive.mp3", loadedPath())
+        assertEquals(42_000, player.loadedAt)
+    }
+
+    @Test
+    fun blankTitleIsRejectedLocally() {
+        vm.openEditor()
+        vm.rename("   ", "Artist")
+
+        assertTrue(vm.state.value.editor!!.titleMissing)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun backendRenameErrorStaysInTheSheet() = runTest {
+        respond(409, """{"error":"A file already exists","code":"NAME_CONFLICT"}""")
+        vm.openEditor()
+        vm.rename("b", "")
+        idle()
+
+        assertEquals("NAME_CONFLICT", vm.state.value.editor!!.error!!.code)
+        assertEquals("/m/a.mp3", vm.state.value.session!!.current!!.path)
     }
 }
