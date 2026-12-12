@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,24 +18,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -49,8 +34,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,14 +43,12 @@ import com.aucta.riffl.ui.common.Caption
 import com.aucta.riffl.ui.common.PillButton
 import com.aucta.riffl.ui.common.RifflHeader
 import com.aucta.riffl.ui.common.ScreenPadding
-import com.aucta.riffl.ui.common.errorMessage
 import com.aucta.riffl.ui.theme.DisplaySerif
 import com.aucta.riffl.ui.theme.Hairline
 import com.aucta.riffl.ui.theme.Ink
 import com.aucta.riffl.ui.theme.InkSoft
 import com.aucta.riffl.ui.theme.KeepGreen
 import com.aucta.riffl.ui.theme.Mono
-import com.aucta.riffl.ui.theme.MonoLabel
 
 data class SourcesActions(
     /** Null when there is nothing to go back to (first screen). */
@@ -75,9 +56,6 @@ data class SourcesActions(
     val onSelect: (String) -> Unit = {},
     val onBrowse: () -> Unit = {},
     val onStart: (String) -> Unit = {},
-    val onEditServer: () -> Unit = {},
-    val onDismissServer: () -> Unit = {},
-    val onConnect: (String) -> Unit = {},
 )
 
 @Composable
@@ -100,14 +78,12 @@ fun SourcesScreen(state: SourcesUiState, actions: SourcesActions) {
                     SourceCard(folder, folder.path == state.selected) { actions.onSelect(folder.path) }
                 }
                 item { BrowseCard(actions.onBrowse) }
-                item { ServerRow(state.serverUrl, actions.onEditServer) }
             }
         }
         LibraryDock(stringResource(R.string.sources_start), enabled = state.selected != null) {
             state.selected?.let(actions.onStart)
         }
     }
-    if (state.server != null) ServerSheet(state, actions)
 }
 
 @Composable
@@ -127,7 +103,7 @@ private fun SourceCard(folder: RecentFolder, selected: Boolean, onSelect: () -> 
                 Text(folder.name, fontFamily = DisplaySerif, fontSize = 20.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row {
                     Text(
-                        folder.path,
+                        folder.location,
                         Modifier.weight(1f, fill = false),
                         fontFamily = Mono,
                         fontSize = 13.sp,
@@ -180,61 +156,6 @@ private fun BrowseCard(onBrowse: () -> Unit) {
             Icon(painterResource(R.drawable.ic_add), null, Modifier.size(24.dp), tint = Ink)
             Spacer(Modifier.width(14.dp))
             Text(stringResource(R.string.sources_browse), fontFamily = DisplaySerif, fontSize = 20.sp, color = Ink)
-        }
-    }
-}
-
-@Composable
-private fun ServerRow(serverUrl: String, onEdit: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.server_label).uppercase(), style = MonoLabel, color = InkSoft)
-        Spacer(Modifier.width(10.dp))
-        Text(serverUrl, Modifier.weight(1f), fontFamily = Mono, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        TextButton(onClick = onEdit) { Text(stringResource(R.string.server_change), color = Ink) }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ServerSheet(state: SourcesUiState, actions: SourcesActions) {
-    val server = state.server ?: return
-    var input by rememberSaveable { mutableStateOf(state.serverUrl) }
-    val error = when {
-        server.invalid -> stringResource(R.string.server_invalid)
-        server.error != null -> errorMessage(server.error)
-        else -> null
-    }
-    ModalBottomSheet(onDismissRequest = actions.onDismissServer, containerColor = MaterialTheme.colorScheme.background) {
-        Column(
-            Modifier.padding(horizontal = ScreenPadding).padding(bottom = ScreenPadding).imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(stringResource(R.string.server_title), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(R.string.server_hint), color = InkSoft)
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.server_label)) },
-                singleLine = true,
-                isError = error != null,
-                supportingText = error?.let { { Text(it) } },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { actions.onConnect(input) }),
-            )
-            Button(
-                onClick = { actions.onConnect(input) },
-                enabled = !server.connecting,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Ink),
-            ) {
-                if (server.connecting) {
-                    CircularProgressIndicator(Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
-                } else {
-                    Text(stringResource(R.string.server_connect))
-                }
-            }
         }
     }
 }

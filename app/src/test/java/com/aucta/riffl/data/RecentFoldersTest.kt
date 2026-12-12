@@ -33,9 +33,18 @@ class RecentFoldersTest {
     }
 
     @Test
-    fun nameIsLastSegmentOnAnyPlatform() {
+    fun documentUriShowsAsThePickerNamesIt() {
+        val folder = RecentFolder(
+            "content://com.android.externalstorage.documents/tree/primary%3AMusic/document/primary%3AMusic%2FRips%20Vinyle",
+        )
+        assertEquals("primary:Music/Rips Vinyle", folder.location)
+        assertEquals("Rips Vinyle", folder.name)
+        assertEquals("Music", RecentFolder("content://x/tree/primary%3AMusic/document/primary%3AMusic").name)
+    }
+
+    @Test
+    fun plainPathNameIsLastSegment() {
         assertEquals("Music", RecentFolder("/home/you/Music/").name)
-        assertEquals("Musique", RecentFolder("C:\\Users\\you\\Musique").name)
         assertEquals("/", RecentFolder("/").name)
     }
 }

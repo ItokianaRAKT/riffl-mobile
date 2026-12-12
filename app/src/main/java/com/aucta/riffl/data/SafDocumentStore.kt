@@ -1,7 +1,9 @@
 package com.aucta.riffl.data
 
 import android.content.Context
+import android.content.Intent
 import android.media.MediaMetadataRetriever
+import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME
 import android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID
@@ -97,4 +99,13 @@ class SafDocumentStore(private val context: Context) : DocumentStore {
     } catch (e: Exception) {
         throw StorageException(fallback, e.message, e)
     }
+}
+
+/**
+ * Keeps the read/write grant on a folder picked with `ACTION_OPEN_DOCUMENT_TREE` across restarts,
+ * and returns the folder's document URI: the id [SafDocumentStore] works with.
+ */
+fun Context.keepFolderAccess(tree: Uri): String {
+    contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+    return DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)).toString()
 }

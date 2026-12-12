@@ -1,5 +1,6 @@
 package com.aucta.riffl.ui
 
+import android.net.Uri
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -13,6 +14,7 @@ import com.aucta.riffl.ui.theme.RifflTheme
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,21 +29,25 @@ class SourcesScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private fun folder(location: String, count: Int) =
+        RecentFolder("content://com.android.externalstorage.documents/document/" + Uri.encode(location), count)
+
     private val folders = listOf(
-        RecentFolder("/home/you/Musique", 148),
-        RecentFolder("/home/you/Téléchargements", 42),
-        RecentFolder("/mnt/data/Music/Rips Vinyle & FLAC", 1),
+        folder("primary:Music", 148),
+        folder("primary:Download/Téléchargements", 42),
+        folder("1234-ABCD:Music/Rips Vinyle & FLAC", 1),
     )
 
     @Test
     fun selectAndStart() {
         var selected: String? = null
         var started: String? = null
+        var browsed = false
         compose.setContent {
             RifflTheme {
                 SourcesScreen(
-                    SourcesUiState("192.168.1.20:3000", folders, selected = folders[0].path),
-                    SourcesActions(onBack = {}, onSelect = { selected = it }, onStart = { started = it }),
+                    SourcesUiState(folders, selected = folders[0].path),
+                    SourcesActions(onBack = {}, onSelect = { selected = it }, onBrowse = { browsed = true }, onStart = { started = it }),
                 )
             }
         }
@@ -49,13 +55,15 @@ class SourcesScreenTest {
 
         compose.onNodeWithText("Téléchargements").performClick()
         compose.onNodeWithText("LANCER LE TRI").performClick()
-        assertEquals("/home/you/Téléchargements", selected)
-        assertEquals("/home/you/Musique", started)
+        assertEquals(folders[1].path, selected)
+        assertEquals(folders[0].path, started)
+        compose.onNodeWithText("Parcourir un autre dossier…").performClick()
+        assertTrue(browsed)
     }
 
     @Test
     fun firstLaunchHasNothingToStart() {
-        compose.setContent { RifflTheme { SourcesScreen(SourcesUiState("10.0.2.2:3000"), SourcesActions()) } }
+        compose.setContent { RifflTheme { SourcesScreen(SourcesUiState(), SourcesActions()) } }
         compose.onNodeWithText("Retour").assertDoesNotExist()
         compose.onNodeWithText("Parcourir un autre dossier…").assertExists()
         compose.onNodeWithText("LANCER LE TRI").assertIsNotEnabled()
