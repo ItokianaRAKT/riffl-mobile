@@ -17,19 +17,34 @@
     <string name="error_already_sorted">Ce morceau a déjà été trié.</string>
     <string name="error_tag_write">Impossible d’écrire les tags de ce fichier.</string>
 
-    <!-- Library -->
-    <string name="library_caption">Bibliothèque</string>
-    <string name="library_title">Choisir un dossier</string>
-    <string name="library_up">Dossier parent</string>
-    <string name="library_empty">Aucun sous-dossier ici.</string>
-    <string name="library_start">Trier ce dossier</string>
-    <string name="library_note">Chaque décision déplace le fichier dans riffl/&lt;décision&gt;/ à côté de lui.</string>
+    <!-- Sources (design/explorateur.jpg) -->
+    <string name="back">Retour</string>
+    <string name="sources_caption">Sélection du dossier</string>
+    <string name="sources_title">Choisir une source</string>
+    <string name="sources_subtitle">Sélectionnez le dossier du serveur à analyser.</string>
+    <string name="sources_selected">Sélectionné</string>
+    <string name="sources_browse">Parcourir un autre dossier…</string>
+    <string name="sources_start">Lancer le tri</string>
+    <plurals name="sources_track_count">
+        <item quantity="one">%d titre</item>
+        <item quantity="many">%d titres</item>
+        <item quantity="other">%d titres</item>
+    </plurals>
+    <string name="library_note">Chaque décision déplace le fichier dans un dossier riffl/ voisin : rien n’est effacé.</string>
+
+    <!-- Browse -->
+    <string name="browse_caption">Parcourir</string>
+    <string name="browse_title">Choisir un dossier</string>
+    <string name="browse_up">Dossier parent</string>
+    <string name="browse_empty">Aucun sous-dossier ici.</string>
+    <string name="browse_choose">Choisir ce dossier</string>
 
     <!-- Server -->
     <string name="server_title">Adresse du serveur</string>
     <string name="server_hint">Adresse IP et port de l’ordinateur qui exécute le backend Riffl (npm run dev).</string>
     <string name="server_label">Serveur</string>
     <string name="server_connect">Se connecter</string>
+    <string name="server_change">Modifier</string>
     <string name="server_invalid">Adresse invalide. Exemple : 192.168.1.20:3000</string>
 
     <!-- Session -->

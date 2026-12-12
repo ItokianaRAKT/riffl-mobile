@@ -6,6 +6,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import com.aucta.riffl.data.RecentFolders
 import com.aucta.riffl.data.RifflApi
 import com.aucta.riffl.data.ServerSettings
 import com.aucta.riffl.ui.session.TrackPlayer
@@ -18,7 +19,9 @@ class AppContainer(private val context: Context) {
         // Scanning a large music folder reads every file's tags server-side.
         .readTimeout(2, TimeUnit.MINUTES)
         .build()
-    val serverSettings = ServerSettings(context.getSharedPreferences("riffl", Context.MODE_PRIVATE))
+    private val prefs = context.getSharedPreferences("riffl", Context.MODE_PRIVATE)
+    val serverSettings = ServerSettings(prefs)
+    val recentFolders = RecentFolders(prefs)
     val api = RifflApi(okHttp) { serverSettings.url.value }
 
     fun newPlayer() = TrackPlayer(context)

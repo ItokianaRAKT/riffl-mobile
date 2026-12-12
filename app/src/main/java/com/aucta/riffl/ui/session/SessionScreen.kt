@@ -49,7 +49,10 @@ import com.aucta.riffl.ui.theme.Mono
 
 /** Callbacks of the session screen, grouped to keep signatures readable. */
 data class SessionActions(
+    /** Opens the folder screen on top of the session, which keeps running underneath. */
     val onLibrary: () -> Unit = {},
+    /** Leaves the session for good. */
+    val onFinish: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onDecide: (Decision) -> Unit = {},
     val onUndo: () -> Unit = {},
@@ -91,7 +94,7 @@ fun SessionScreen(state: SessionUiState, playback: PlaybackState, actions: Sessi
             }
             session == null || session.tracks.isEmpty() -> Centered(actions) {
                 Text(stringResource(R.string.session_empty), textAlign = TextAlign.Center)
-                OutlinedButton(onClick = actions.onLibrary, Modifier.padding(top = 16.dp)) {
+                OutlinedButton(onClick = actions.onFinish, Modifier.padding(top = 16.dp)) {
                     Text(stringResource(R.string.summary_other_folder), color = Ink)
                 }
             }

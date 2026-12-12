@@ -70,7 +70,7 @@ fun SummaryContent(session: ReviewSession, busy: Boolean, actions: SessionAction
             CountRow(stringResource(R.string.summary_deleted), session.count(Decision.DELETE), DeleteRed)
             Text(stringResource(R.string.summary_note), Modifier.padding(vertical = 24.dp), color = InkSoft)
             Button(
-                onClick = actions.onLibrary,
+                onClick = actions.onFinish,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Ink),
