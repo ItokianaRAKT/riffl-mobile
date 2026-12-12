@@ -141,6 +141,7 @@ private fun ReviewContent(state: SessionUiState, playback: PlaybackState, action
                 playback = playback,
                 actions = actions,
                 compact = compact,
+                busy = state.busy,
             )
             DecisionDock(enabled = !state.busy, onDecide = actions.onDecide)
         }

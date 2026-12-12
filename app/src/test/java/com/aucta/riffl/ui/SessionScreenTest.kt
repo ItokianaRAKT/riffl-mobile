@@ -1,14 +1,20 @@
 package com.aucta.riffl.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeLeft
 import com.aucta.riffl.data.Decision
 import com.aucta.riffl.domain.ReviewSession
 import com.aucta.riffl.domain.Track
+import com.aucta.riffl.ui.session.COVER_TAG
 import com.aucta.riffl.ui.session.EditorState
 import com.aucta.riffl.ui.session.PlaybackState
 import com.aucta.riffl.ui.session.SessionActions
@@ -93,5 +99,27 @@ class SessionScreenTest {
 
         compose.onNodeWithText("Enregistrer").performClick()
         assertEquals("Midnight City" to "M83", renamed)
+    }
+
+    @Test
+    fun swipingTheCoverDecides() {
+        val decided = mutableListOf<Decision>()
+        render(reviewing, SessionActions(onDecide = { decided += it }))
+        val cover = compose.onNodeWithTag(COVER_TAG)
+
+        cover.performTouchInput {
+            down(center)
+            moveBy(Offset(width * 0.25f, 0f))
+        }
+        compose.onRoot().captureRoboImage()
+        cover.performTouchInput {
+            moveBy(Offset(width * 0.25f, 0f))
+            up()
+        }
+        cover.performTouchInput { swipeLeft() }
+        cover.performTouchInput { swipe(center, center + Offset(0f, height * 0.6f)) }
+        cover.performTouchInput { swipe(center, center + Offset(0f, -height * 0.6f)) }
+
+        assertEquals(listOf(Decision.KEEP, Decision.DELETE, Decision.SKIP), decided)
     }
 }
