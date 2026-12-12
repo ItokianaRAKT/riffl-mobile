@@ -1,6 +1,7 @@
 package com.aucta.riffl.data
 
 import android.content.SharedPreferences
+import android.net.Uri
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -8,17 +9,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** A folder the user picked before, with the audio file count from its last scan (null: never scanned). */
+/**
+ * A folder the user picked before, with the audio file count from its last scan (null: never scanned).
+ * [path] is the folder's document URI.
+ */
 @Serializable
 data class RecentFolder(val path: String, val trackCount: Int? = null) {
+    /** Where the folder is, as the system picker names it: `primary:Music/Rock`. */
+    val location: String
+        get() = Uri.decode(path).substringAfterLast("/document/")
+
     val name: String
-        get() = path.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\').ifEmpty { path }
+        get() = location.trimEnd('/').substringAfterLast('/').substringAfterLast(':').ifEmpty { location }
 }
 
-/**
- * The "sources" of the folder screen. The backend has no notion of saved folders, so they live on
- * the device. Folder paths belong to one server, so the list is cleared when the server changes.
- */
+/** The "sources" of the folder screen: folders picked before, most recent first. */
 class RecentFolders(private val prefs: SharedPreferences) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -36,15 +41,14 @@ class RecentFolders(private val prefs: SharedPreferences) {
         save(updated.take(MAX))
     }
 
-    fun clear() = save(emptyList())
-
     private fun save(folders: List<RecentFolder>) {
         prefs.edit { putString(KEY, json.encodeToString(folders)) }
         _folders.value = folders
     }
 
     private companion object {
-        const val KEY = "recent_folders"
+        // A new key: folders saved under "recent_folders" were backend paths, unusable on device.
+        const val KEY = "device_folders"
         const val MAX = 6
     }
 }
