@@ -48,7 +48,7 @@ import com.aucta.riffl.ui.theme.KeepGreen
 import com.aucta.riffl.ui.theme.Mono
 
 @Composable
-fun SummaryContent(session: ReviewSession, busy: Boolean, actions: SessionActions) {
+fun SummaryContent(session: ReviewSession, busy: Boolean, canUndo: Boolean, actions: SessionActions) {
     Column(
         Modifier
             .fillMaxSize()
@@ -77,7 +77,7 @@ fun SummaryContent(session: ReviewSession, busy: Boolean, actions: SessionAction
             ) { Text(stringResource(R.string.summary_other_folder).uppercase(), style = MaterialTheme.typography.labelLarge) }
             OutlinedButton(
                 onClick = actions.onUndo,
-                enabled = !busy && session.canUndo,
+                enabled = !busy && canUndo,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).heightIn(min = 56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink),

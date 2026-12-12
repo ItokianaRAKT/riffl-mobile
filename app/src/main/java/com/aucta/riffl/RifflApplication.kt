@@ -6,8 +6,11 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import com.aucta.riffl.data.MusicLibrary
 import com.aucta.riffl.data.RecentFolders
+import com.aucta.riffl.data.RifflDatabase
 import com.aucta.riffl.data.RifflApi
+import com.aucta.riffl.data.SafDocumentStore
 import com.aucta.riffl.data.ServerSettings
 import com.aucta.riffl.ui.session.TrackPlayer
 import okhttp3.OkHttpClient
@@ -23,6 +26,8 @@ class AppContainer(private val context: Context) {
     val serverSettings = ServerSettings(prefs)
     val recentFolders = RecentFolders(prefs)
     val api = RifflApi(okHttp) { serverSettings.url.value }
+    val library = MusicLibrary(SafDocumentStore(context))
+    val history = RifflDatabase.open(context).history()
 
     fun newPlayer() = TrackPlayer(context)
 }

@@ -64,7 +64,7 @@ const val COVER_TAG = "cover"
 @Composable
 fun ColumnScope.NowPlaying(
     track: Track,
-    coverUrl: String?,
+    cover: ByteArray?,
     playback: PlaybackState,
     actions: SessionActions,
     compact: Boolean,
@@ -82,7 +82,7 @@ fun ColumnScope.NowPlaying(
             onDecide = { actions.onDecide(it.decision) },
             modifier = Modifier.testTag(COVER_TAG),
         ) {
-            Cover(coverUrl, Modifier.size(side))
+            Cover(cover, Modifier.size(side))
         }
     }
     Column(Modifier.padding(horizontal = ScreenPadding).padding(top = 16.dp, bottom = 12.dp)) {
@@ -94,14 +94,14 @@ fun ColumnScope.NowPlaying(
 }
 
 @Composable
-private fun Cover(url: String?, modifier: Modifier) {
+private fun Cover(art: ByteArray?, modifier: Modifier) {
     Box(
         modifier.clip(RoundedCornerShape(6.dp)).background(TrackInactive),
         contentAlignment = Alignment.Center,
     ) {
-        // Placeholder shows through while loading and when the file has no embedded art (404 NO_COVER).
+        // Placeholder shows through while loading and when the file has no embedded art.
         Icon(painterResource(R.drawable.ic_music_note), null, Modifier.size(56.dp), tint = Ink.copy(alpha = 0.35f))
-        AsyncImage(url, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        AsyncImage(art, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }
 

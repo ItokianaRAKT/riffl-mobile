@@ -25,7 +25,7 @@ interface AudioPlayback {
     /** Called when a track plays to its end. */
     var onEnded: () -> Unit
 
-    /** Starts [url] at [startAtMs], unless it is already the loaded track. */
+    /** Starts [url] (a content URI) at [startAtMs], unless it is already the loaded track. */
     fun load(url: String, startAtMs: Long = 0)
     fun toggle()
     fun pause()
@@ -38,10 +38,7 @@ interface AudioPlayback {
     fun release()
 }
 
-/**
- * One ExoPlayer streaming the current track from `GET /stream` (Range requests make seeking work).
- * Main thread only, like ExoPlayer itself.
- */
+/** One ExoPlayer reading the current track straight from its document URI. Main thread only, like ExoPlayer itself. */
 class TrackPlayer(context: Context) : AudioPlayback {
     private val player = ExoPlayer.Builder(context)
         .setAudioAttributes(
