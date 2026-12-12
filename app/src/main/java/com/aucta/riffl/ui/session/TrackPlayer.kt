@@ -25,8 +25,8 @@ interface AudioPlayback {
     /** Called when a track plays to its end. */
     var onEnded: () -> Unit
 
-    /** Starts [url] from the beginning, unless it is already the loaded track. */
-    fun load(url: String)
+    /** Starts [url] at [startAtMs], unless it is already the loaded track. */
+    fun load(url: String, startAtMs: Long = 0)
     fun toggle()
     fun pause()
     fun seekTo(positionMs: Long)
@@ -73,11 +73,11 @@ class TrackPlayer(context: Context) : AudioPlayback {
         })
     }
 
-    override fun load(url: String) {
+    override fun load(url: String, startAtMs: Long) {
         if (url == loadedUrl) return
         loadedUrl = url
-        _state.value = PlaybackState()
-        player.setMediaItem(MediaItem.fromUri(url))
+        _state.value = PlaybackState(positionMs = startAtMs)
+        player.setMediaItem(MediaItem.fromUri(url), startAtMs)
         player.prepare()
         player.play()
     }

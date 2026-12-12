@@ -30,8 +30,9 @@ class FakePlayback : AudioPlayback {
     override val state = MutableStateFlow(PlaybackState())
     override var onEnded: () -> Unit = {}
     var loaded: String? = null
+    var loadedAt = 0L
     var stopped = false
-    override fun load(url: String) { loaded = url }
+    override fun load(url: String, startAtMs: Long) { loaded = url; loadedAt = startAtMs }
     override fun toggle() {}
     override fun pause() {}
     override fun seekTo(positionMs: Long) {}
