@@ -1,6 +1,9 @@
 package com.aucta.riffl.ui.session
 
+import android.content.Context
 import com.aucta.riffl.data.Decision
+import com.aucta.riffl.data.RecentFolder
+import com.aucta.riffl.data.RecentFolders
 import com.aucta.riffl.data.RifflApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +22,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 class FakePlayback : AudioPlayback {
     override val state = MutableStateFlow(PlaybackState())
@@ -35,9 +41,13 @@ class FakePlayback : AudioPlayback {
     override fun release() {}
 }
 
+@RunWith(RobolectricTestRunner::class)
 class SessionViewModelTest {
     private val server = MockWebServer()
     private val player = FakePlayback()
+    private val recents = RecentFolders(
+        RuntimeEnvironment.getApplication().getSharedPreferences("session", Context.MODE_PRIVATE),
+    )
     private lateinit var vm: SessionViewModel
 
     private fun file(name: String) =
@@ -52,7 +62,7 @@ class SessionViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         server.start()
         respond(200, """{"rootPath":"/m","scannedAt":"","totalFiles":2,"totalSize":2,"files":[${file("a")},${file("b")}]}""")
-        vm = SessionViewModel("/m", RifflApi(OkHttpClient()) { server.url("/") }, player)
+        vm = SessionViewModel("/m", RifflApi(OkHttpClient()) { server.url("/") }, player, recents)
         vm.state.first { !it.loading }
     }
 
@@ -67,7 +77,8 @@ class SessionViewModelTest {
     private fun loadedPath() = player.loaded?.toHttpUrl()?.queryParameter("path")
 
     @Test
-    fun scanLoadsFirstTrack() {
+    fun scanLoadsFirstTrackAndRemembersFolder() {
+        assertEquals(RecentFolder("/m", 2), recents.folders.value.single())
         assertEquals("/m/a.mp3", loadedPath())
         assertEquals("/m/a.mp3", vm.state.value.coverUrl?.toHttpUrl()?.queryParameter("path"))
     }

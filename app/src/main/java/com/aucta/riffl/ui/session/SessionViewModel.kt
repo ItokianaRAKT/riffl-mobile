@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aucta.riffl.data.ApiException
 import com.aucta.riffl.data.Decision
+import com.aucta.riffl.data.RecentFolders
 import com.aucta.riffl.data.RifflApi
 import com.aucta.riffl.domain.ReviewSession
 import com.aucta.riffl.domain.toTrack
@@ -32,6 +33,7 @@ class SessionViewModel(
     folderPath: String,
     private val api: RifflApi,
     private val player: AudioPlayback,
+    private val recents: RecentFolders,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SessionUiState(folderPath))
@@ -57,6 +59,7 @@ class SessionViewModel(
         viewModelScope.launch {
             try {
                 val scan = api.scan(_state.value.folderPath)
+                recents.remember(_state.value.folderPath, scan.totalFiles)
                 _state.update { it.copy(loading = false, session = ReviewSession(scan.files.map { f -> f.toTrack() })) }
                 syncPlayer()
             } catch (e: ApiException) {
