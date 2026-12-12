@@ -5,16 +5,12 @@
     <string name="retry">Réessayer</string>
     <string name="library">Bibliothèque</string>
 
-    <!-- Errors (backend codes, see riffl-backend README) -->
-    <string name="error_network">Serveur injoignable. Vérifiez l’adresse et que le backend tourne.</string>
-    <string name="error_path_not_found">Ce dossier n’existe plus.</string>
+    <!-- Errors (StorageException codes) -->
     <string name="error_path_not_accessible">Accès refusé à ce dossier.</string>
     <string name="error_file_not_found">Ce fichier n’existe plus.</string>
-    <string name="error_nothing_to_undo">Rien à annuler : le serveur a peut-être redémarré.</string>
     <string name="error_title_invalid">Titre invalide (vide ou caractères interdits).</string>
     <string name="error_title_too_long">Titre trop long pour un nom de fichier.</string>
     <string name="error_name_conflict">Un fichier porte déjà ce nom.</string>
-    <string name="error_already_sorted">Ce morceau a déjà été trié.</string>
     <string name="error_tag_write">Impossible d’écrire les tags de ce fichier.</string>
     <string name="error_move_failed">Impossible de déplacer ce fichier.</string>
     <string name="error_rename_failed">Impossible de renommer ce fichier.</string>

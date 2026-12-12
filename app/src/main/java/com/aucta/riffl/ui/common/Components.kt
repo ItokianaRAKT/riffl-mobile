@@ -37,7 +37,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aucta.riffl.R
-import com.aucta.riffl.data.ApiException
 import com.aucta.riffl.data.StorageException
 import com.aucta.riffl.ui.theme.Accent
 import com.aucta.riffl.ui.theme.DisplaySerif
@@ -112,22 +111,6 @@ fun Caption(text: String, modifier: Modifier = Modifier, trailing: @Composable R
         Text(text.uppercase(), style = MonoLabel, color = InkSoft, modifier = Modifier.weight(1f))
         trailing()
     }
-}
-
-/** User-facing text for a backend failure, keyed on the backend's stable error codes. */
-@Composable
-fun errorMessage(error: ApiException): String = when (error.code) {
-    ApiException.NETWORK_ERROR -> stringResource(R.string.error_network)
-    "PATH_NOT_FOUND" -> stringResource(R.string.error_path_not_found)
-    "PATH_NOT_ACCESSIBLE" -> stringResource(R.string.error_path_not_accessible)
-    "FILE_NOT_FOUND" -> stringResource(R.string.error_file_not_found)
-    "NOTHING_TO_UNDO" -> stringResource(R.string.error_nothing_to_undo)
-    "TITLE_MISSING", "TITLE_INVALID" -> stringResource(R.string.error_title_invalid)
-    "TITLE_TOO_LONG" -> stringResource(R.string.error_title_too_long)
-    "NAME_CONFLICT" -> stringResource(R.string.error_name_conflict)
-    "TRACK_ALREADY_SORTED" -> stringResource(R.string.error_already_sorted)
-    "TAG_WRITE_FAILED" -> stringResource(R.string.error_tag_write)
-    else -> error.message.orEmpty()
 }
 
 /** User-facing text for a storage failure, keyed on [StorageException.code]. */

@@ -1,6 +1,5 @@
 package com.aucta.riffl.domain
 
-import com.aucta.riffl.data.AudioFile
 import com.aucta.riffl.data.Decision
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,12 +51,4 @@ class ReviewSessionTest {
         assertEquals(listOf("a", "B2"), renamed.tracks.map { it.title })
     }
 
-    @Test
-    fun folderComesFromRelativePath() {
-        fun file(relative: String) = AudioFile("/root/$relative", relative, "x.mp3", "x", null, "mp3", 1, "")
-
-        assertEquals("Artist/Album", file("Artist/Album/x.mp3").toTrack().folder)
-        assertEquals("Artist\\Album", file("Artist\\Album\\x.mp3").toTrack().folder)
-        assertEquals("", file("x.mp3").toTrack().folder)
-    }
 }
