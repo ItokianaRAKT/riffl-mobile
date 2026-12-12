@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aucta.riffl.R
 import com.aucta.riffl.data.ApiException
+import com.aucta.riffl.data.StorageException
 import com.aucta.riffl.ui.theme.Accent
 import com.aucta.riffl.ui.theme.DisplaySerif
 import com.aucta.riffl.ui.theme.Hairline
@@ -126,5 +127,19 @@ fun errorMessage(error: ApiException): String = when (error.code) {
     "NAME_CONFLICT" -> stringResource(R.string.error_name_conflict)
     "TRACK_ALREADY_SORTED" -> stringResource(R.string.error_already_sorted)
     "TAG_WRITE_FAILED" -> stringResource(R.string.error_tag_write)
+    else -> error.message.orEmpty()
+}
+
+/** User-facing text for a storage failure, keyed on [StorageException.code]. */
+@Composable
+fun errorMessage(error: StorageException): String = when (error.code) {
+    StorageException.PATH_NOT_ACCESSIBLE -> stringResource(R.string.error_path_not_accessible)
+    StorageException.FILE_NOT_FOUND -> stringResource(R.string.error_file_not_found)
+    StorageException.NAME_CONFLICT -> stringResource(R.string.error_name_conflict)
+    StorageException.MOVE_FAILED -> stringResource(R.string.error_move_failed)
+    StorageException.TITLE_MISSING, StorageException.TITLE_INVALID -> stringResource(R.string.error_title_invalid)
+    StorageException.TITLE_TOO_LONG -> stringResource(R.string.error_title_too_long)
+    StorageException.TAG_WRITE_FAILED -> stringResource(R.string.error_tag_write)
+    StorageException.RENAME_FAILED -> stringResource(R.string.error_rename_failed)
     else -> error.message.orEmpty()
 }

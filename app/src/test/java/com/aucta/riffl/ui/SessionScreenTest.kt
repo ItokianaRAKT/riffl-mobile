@@ -45,6 +45,7 @@ class SessionScreenTest {
         folderPath = "/m",
         loading = false,
         session = ReviewSession(tracks, List(7) { Decision.KEEP }),
+        canUndo = true,
     )
     private val playing = PlaybackState(positionMs = 84_000, durationMs = 243_000, isPlaying = true)
 

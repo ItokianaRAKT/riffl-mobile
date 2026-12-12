@@ -125,12 +125,7 @@ class MusicLibraryTest {
         assertEquals(Tags("", ""), FileDocumentStore().readTags(a.uri))
     }
 
-    private fun audio(relative: String): File {
-        val file = File(root, relative).apply { parentFile!!.mkdirs() }
-        val fixture = "/audio/tone." + relative.substringAfterLast('.')
-        javaClass.getResourceAsStream(fixture)!!.use { input -> file.outputStream().use { input.copyTo(it) } }
-        return file
-    }
+    private fun audio(relative: String) = audioFile(root, relative)
 
     private fun tag(file: File, title: String, artist: String) {
         val audio = AudioFileIO.read(file)

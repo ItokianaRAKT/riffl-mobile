@@ -29,8 +29,8 @@ fun AudioFile.toTrack() = Track(
 )
 
 /**
- * The client side of a sorting pass, as in the web app: tracks are reviewed in scan order and each
- * decision advances the cursor. The files themselves are moved by the backend.
+ * A sorting pass, as in the web app: tracks are reviewed in scan order and each decision advances
+ * the cursor. The files themselves are moved by [com.aucta.riffl.data.MusicLibrary].
  */
 data class ReviewSession(
     val tracks: List<Track>,
@@ -48,9 +48,18 @@ data class ReviewSession(
         return copy(decisions = decisions + decision)
     }
 
-    fun undo(): ReviewSession = copy(decisions = decisions.dropLast(1))
+    /**
+     * A sorted file was put back as [track]: it becomes current again, replacing the previous
+     * decision of this pass, or in front when it was sorted in an earlier pass.
+     */
+    fun restore(track: Track): ReviewSession =
+        if (canUndo) {
+            copy(tracks = tracks.toMutableList().apply { set(index - 1, track) }, decisions = decisions.dropLast(1))
+        } else {
+            copy(tracks = listOf(track) + tracks)
+        }
 
-    /** Swaps in the current track after a rename (new path, title and artist). */
+    /** Swaps in the current track after a rename (new URI, name, title and artist). */
     fun replaceCurrent(track: Track): ReviewSession {
         check(!isComplete) { "No current track" }
         return copy(tracks = tracks.toMutableList().apply { set(index, track) })

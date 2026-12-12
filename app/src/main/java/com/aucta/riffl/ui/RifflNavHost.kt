@@ -82,7 +82,7 @@ fun RifflNavHost(container: AppContainer) {
         composable<SessionRoute> { entry ->
             val folderPath = entry.toRoute<SessionRoute>().folderPath
             val vm = viewModel {
-                SessionViewModel(folderPath, container.api, container.newPlayer(), container.recentFolders)
+                SessionViewModel(folderPath, container.library, container.history, container.newPlayer(), container.recentFolders)
             }
             val state by vm.state.collectAsStateWithLifecycle()
             val playback by vm.playback.collectAsStateWithLifecycle()

@@ -24,11 +24,20 @@ class ReviewSessionTest {
     }
 
     @Test
-    fun undoReturnsToPreviousTrack() {
-        val undone = session.decide(Decision.SKIP).undo()
+    fun restoreReturnsToPreviousTrackUnderItsNewIdentity() {
+        val undone = session.decide(Decision.SKIP).restore(track("a2"))
 
-        assertEquals("a", undone.current?.title)
+        assertEquals("a2", undone.current?.title)
+        assertEquals(listOf("a2", "b"), undone.tracks.map { it.title })
         assertFalse(undone.canUndo)
+    }
+
+    @Test
+    fun restoreFromAnEarlierPassPutsTheTrackInFront() {
+        val undone = session.restore(track("z"))
+
+        assertEquals(listOf("z", "a", "b"), undone.tracks.map { it.title })
+        assertEquals(0, undone.index)
     }
 
     @Test(expected = IllegalStateException::class)

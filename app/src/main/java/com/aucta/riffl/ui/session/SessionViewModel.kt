@@ -2,12 +2,13 @@ package com.aucta.riffl.ui.session
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.aucta.riffl.data.ApiException
 import com.aucta.riffl.data.Decision
+import com.aucta.riffl.data.MusicLibrary
 import com.aucta.riffl.data.RecentFolders
-import com.aucta.riffl.data.RifflApi
+import com.aucta.riffl.data.SortHistory
+import com.aucta.riffl.data.StorageException
 import com.aucta.riffl.domain.ReviewSession
-import com.aucta.riffl.domain.toTrack
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,24 +19,29 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class SessionUiState(
+    /** The chosen music folder (a document URI). */
     val folderPath: String,
     val loading: Boolean = true,
-    val loadError: ApiException? = null,
+    val loadError: StorageException? = null,
     val session: ReviewSession? = null,
-    /** A sort, undo or rename request is in flight; further ones are ignored meanwhile. */
+    /** A sort, undo or rename is in progress; further ones are ignored meanwhile. */
     val busy: Boolean = false,
     /** Last failed action, shown once in a snackbar. */
-    val actionError: ApiException? = null,
-    val coverUrl: String? = null,
+    val actionError: StorageException? = null,
+    /** Embedded art of the current track. */
+    val cover: ByteArray? = null,
+    /** The folder's history has a move to undo, possibly from an earlier session. */
+    val canUndo: Boolean = false,
     /** The title/artist sheet, when open. */
     val editor: EditorState? = null,
 )
 
-data class EditorState(val saving: Boolean = false, val titleMissing: Boolean = false, val error: ApiException? = null)
+data class EditorState(val saving: Boolean = false, val titleMissing: Boolean = false, val error: StorageException? = null)
 
 class SessionViewModel(
     folderPath: String,
-    private val api: RifflApi,
+    private val library: MusicLibrary,
+    private val history: SortHistory,
     private val player: AudioPlayback,
     private val recents: RecentFolders,
 ) : ViewModel() {
@@ -48,6 +54,9 @@ class SessionViewModel(
         // Same rule as the web app: a track listened to the end is skipped ("archived").
         player.onEnded = { decide(Decision.SKIP) }
         load()
+        viewModelScope.launch {
+            history.count(folderPath).collect { count -> _state.update { it.copy(canUndo = count > 0) } }
+        }
         viewModelScope.launch {
             player.state.distinctUntilChangedBy { it.isPlaying }.collectLatest {
                 while (it.isPlaying) {
@@ -62,11 +71,11 @@ class SessionViewModel(
         _state.update { it.copy(loading = true, loadError = null) }
         viewModelScope.launch {
             try {
-                val scan = api.scan(_state.value.folderPath)
-                recents.remember(_state.value.folderPath, scan.totalFiles)
-                _state.update { it.copy(loading = false, session = ReviewSession(scan.files.map { f -> f.toTrack() })) }
+                val tracks = library.scan(_state.value.folderPath)
+                recents.remember(_state.value.folderPath, tracks.size)
+                _state.update { it.copy(loading = false, session = ReviewSession(tracks)) }
                 syncPlayer()
-            } catch (e: ApiException) {
+            } catch (e: StorageException) {
                 _state.update { it.copy(loading = false, loadError = e) }
             }
         }
@@ -76,17 +85,25 @@ class SessionViewModel(
         val session = _state.value.session ?: return
         val track = session.current ?: return
         runAction {
-            api.decide(track.uri, decision)
+            history.record(library.sort(_state.value.folderPath, track, decision))
             _state.update { it.copy(session = session.decide(decision)) }
         }
     }
 
+    /** Puts the folder's last sorted file back, even one sorted in an earlier session. */
     fun undo() {
         val session = _state.value.session ?: return
-        if (!session.canUndo) return
         runAction {
-            api.undo()
-            _state.update { it.copy(session = session.undo()) }
+            val move = history.last(_state.value.folderPath) ?: return@runAction
+            val track = try {
+                library.restore(move)
+            } catch (e: StorageException) {
+                // Moved or deleted outside Riffl: drop it, or undo would stay stuck on it.
+                if (e.code == StorageException.FILE_NOT_FOUND) history.forget(move)
+                throw e
+            }
+            history.forget(move)
+            _state.update { it.copy(session = session.restore(track)) }
         }
     }
 
@@ -97,8 +114,8 @@ class SessionViewModel(
     fun closeEditor() = _state.update { it.copy(editor = null) }
 
     /**
-     * Writes the tags and renames the file (`POST /action/rename`). A blank [artist] keeps the existing
-     * artist tag, as in the web app; title rules beyond "not blank" are the backend's.
+     * Writes the tags and renames the file after the title. A blank [artist] keeps the existing
+     * artist tag, as in the web app; title rules beyond "not blank" are the library's.
      */
     fun rename(title: String, artist: String) {
         val session = _state.value.session ?: return
@@ -109,18 +126,19 @@ class SessionViewModel(
         }
         if (_state.value.busy) return
         _state.update { it.copy(busy = true, editor = EditorState(saving = true)) }
+        // The file gets rewritten: let go of it, then reopen it (maybe under a new URI) where playback was.
+        val position = player.state.value.positionMs
+        player.stop()
         viewModelScope.launch {
             try {
-                val result = api.rename(track.uri, title.trim(), artist.trim().ifEmpty { null })
-                val renamed = track.copy(uri = result.path, name = result.path.substringAfterLast('/').substringAfterLast('\\'), title = result.title, artist = result.artist ?: track.artist)
+                val renamed = library.rename(track, title, artist.trim().ifEmpty { null })
                 _state.update { it.copy(session = session.replaceCurrent(renamed), editor = null) }
-                // The old path is gone: reopen the stream under the new one where playback was.
-                syncPlayer(startAtMs = player.state.value.positionMs)
-            } catch (e: ApiException) {
+            } catch (e: StorageException) {
                 _state.update { it.copy(editor = EditorState(error = e)) }
             } finally {
                 _state.update { it.copy(busy = false) }
             }
+            syncPlayer(startAtMs = position)
         }
     }
 
@@ -141,7 +159,7 @@ class SessionViewModel(
             try {
                 action()
                 syncPlayer()
-            } catch (e: ApiException) {
+            } catch (e: StorageException) {
                 _state.update { it.copy(actionError = e) }
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -149,10 +167,21 @@ class SessionViewModel(
         }
     }
 
+    private var coverJob: Job? = null
+
     private fun syncPlayer(startAtMs: Long = 0) {
         val current = _state.value.session?.current
-        _state.update { it.copy(coverUrl = current?.let { track -> api.coverUrl(track.uri) }) }
-        if (current == null) player.stop() else player.load(api.streamUrl(current.uri), startAtMs)
+        coverJob?.cancel()
+        _state.update { it.copy(cover = null) }
+        if (current == null) {
+            player.stop()
+            return
+        }
+        player.load(current.uri, startAtMs)
+        coverJob = viewModelScope.launch {
+            val cover = library.cover(current)
+            _state.update { it.copy(cover = cover) }
+        }
     }
 
     override fun onCleared() = player.release()

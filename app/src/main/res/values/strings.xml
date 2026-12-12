@@ -16,6 +16,8 @@
     <string name="error_name_conflict">Un fichier porte déjà ce nom.</string>
     <string name="error_already_sorted">Ce morceau a déjà été trié.</string>
     <string name="error_tag_write">Impossible d’écrire les tags de ce fichier.</string>
+    <string name="error_move_failed">Impossible de déplacer ce fichier.</string>
+    <string name="error_rename_failed">Impossible de renommer ce fichier.</string>
 
     <!-- Sources (design/explorateur.jpg) -->
     <string name="back">Retour</string>

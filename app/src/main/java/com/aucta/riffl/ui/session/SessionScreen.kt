@@ -101,7 +101,7 @@ fun SessionScreen(state: SessionUiState, playback: PlaybackState, actions: Sessi
                     Text(stringResource(R.string.summary_other_folder), color = Ink)
                 }
             }
-            session.isComplete -> SummaryContent(session, state.busy, actions)
+            session.isComplete -> SummaryContent(session, state.busy, state.canUndo, actions)
             else -> ReviewContent(state, playback, actions)
         }
         val track = session?.current
@@ -133,11 +133,11 @@ private fun ReviewContent(state: SessionUiState, playback: PlaybackState, action
         ) {
             Column(Modifier.statusBarsPadding()) {
                 SessionHeader(actions.onLibrary)
-                ProgressCaption(session.index + 1, session.tracks.size, session.canUndo && !state.busy, actions.onUndo)
+                ProgressCaption(session.index + 1, session.tracks.size, state.canUndo && !state.busy, actions.onUndo)
             }
             NowPlaying(
                 track = track,
-                coverUrl = state.coverUrl,
+                cover = state.cover,
                 playback = playback,
                 actions = actions,
                 compact = compact,
