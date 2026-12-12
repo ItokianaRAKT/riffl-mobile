@@ -76,7 +76,7 @@ class SessionViewModel(
         val session = _state.value.session ?: return
         val track = session.current ?: return
         runAction {
-            api.decide(track.path, decision)
+            api.decide(track.uri, decision)
             _state.update { it.copy(session = session.decide(decision)) }
         }
     }
@@ -111,8 +111,8 @@ class SessionViewModel(
         _state.update { it.copy(busy = true, editor = EditorState(saving = true)) }
         viewModelScope.launch {
             try {
-                val result = api.rename(track.path, title.trim(), artist.trim().ifEmpty { null })
-                val renamed = track.copy(path = result.path, title = result.title, artist = result.artist ?: track.artist)
+                val result = api.rename(track.uri, title.trim(), artist.trim().ifEmpty { null })
+                val renamed = track.copy(uri = result.path, name = result.path.substringAfterLast('/').substringAfterLast('\\'), title = result.title, artist = result.artist ?: track.artist)
                 _state.update { it.copy(session = session.replaceCurrent(renamed), editor = null) }
                 // The old path is gone: reopen the stream under the new one where playback was.
                 syncPlayer(startAtMs = player.state.value.positionMs)
@@ -151,8 +151,8 @@ class SessionViewModel(
 
     private fun syncPlayer(startAtMs: Long = 0) {
         val current = _state.value.session?.current
-        _state.update { it.copy(coverUrl = current?.let { track -> api.coverUrl(track.path) }) }
-        if (current == null) player.stop() else player.load(api.streamUrl(current.path), startAtMs)
+        _state.update { it.copy(coverUrl = current?.let { track -> api.coverUrl(track.uri) }) }
+        if (current == null) player.stop() else player.load(api.streamUrl(current.uri), startAtMs)
     }
 
     override fun onCleared() = player.release()

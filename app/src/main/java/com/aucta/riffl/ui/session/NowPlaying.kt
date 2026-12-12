@@ -77,7 +77,7 @@ fun ColumnScope.NowPlaying(
         // A square of ~2/3 of the width as in the design, shrinking when height runs out.
         val side = if (compact) 200.dp else minOf(maxWidth * 0.72f, maxHeight)
         SwipeToDecide(
-            track.path,
+            track.uri,
             enabled = !busy,
             onDecide = { actions.onDecide(it.decision) },
             modifier = Modifier.testTag(COVER_TAG),

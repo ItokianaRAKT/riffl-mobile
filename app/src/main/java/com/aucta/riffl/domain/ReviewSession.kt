@@ -4,22 +4,28 @@ import com.aucta.riffl.data.AudioFile
 import com.aucta.riffl.data.Decision
 
 data class Track(
-    /** Absolute path on the server: the identity every endpoint takes. */
-    val path: String,
+    /** The file's identity: where it is read, moved and renamed. */
+    val uri: String,
+    /** Identity of the folder holding the file, where an undo puts it back. */
+    val parent: String,
+    /** File name with its extension. */
+    val name: String,
     val title: String,
     val artist: String?,
     /** Folder relative to the scanned root, empty for files at the root. */
     val folder: String,
-    val extension: String,
-)
+) {
+    val extension: String get() = name.substringAfterLast('.', "")
+}
 
 fun AudioFile.toTrack() = Track(
-    path = path,
+    uri = path,
+    parent = path.take(path.lastIndexOfAny(charArrayOf('/', '\\')).coerceAtLeast(0)),
+    name = name,
     title = title,
     artist = artist,
     // The backend may run on Windows, where relative paths use backslashes.
     folder = relativePath.take(relativePath.lastIndexOfAny(charArrayOf('/', '\\')).coerceAtLeast(0)),
-    extension = extension,
 )
 
 /**

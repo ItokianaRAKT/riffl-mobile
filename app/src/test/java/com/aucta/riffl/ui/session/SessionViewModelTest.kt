@@ -145,7 +145,7 @@ class SessionViewModelTest {
         server.takeRequest() // scan
         assertEquals("""{"path":"/m/a.mp3","title":"Night Drive"}""", server.takeRequest().body?.utf8())
         val track = vm.state.value.session!!.current!!
-        assertEquals("/m/Night Drive.mp3", track.path)
+        assertEquals("/m/Night Drive.mp3", track.uri)
         assertEquals("Night Drive", track.title)
         assertNull(vm.state.value.editor)
         assertEquals("/m/Night Drive.mp3", loadedPath())
@@ -169,6 +169,6 @@ class SessionViewModelTest {
         idle()
 
         assertEquals("NAME_CONFLICT", vm.state.value.editor!!.error!!.code)
-        assertEquals("/m/a.mp3", vm.state.value.session!!.current!!.path)
+        assertEquals("/m/a.mp3", vm.state.value.session!!.current!!.uri)
     }
 }
