@@ -39,7 +39,7 @@ class SessionScreenTest {
     val compose = createComposeRule()
 
     private val tracks = (1..42).map {
-        Track("/m/M83/Hurry Up, We're Dreaming/$it.mp3", "Midnight City", "M83", "M83/Hurry Up, We're Dreaming", "mp3")
+        Track("/m/M83/Hurry Up, We're Dreaming/$it.mp3", "/m/M83/Hurry Up, We're Dreaming", "$it.mp3", "Midnight City", "M83", "M83/Hurry Up, We're Dreaming")
     }
     private val reviewing = SessionUiState(
         folderPath = "/m",

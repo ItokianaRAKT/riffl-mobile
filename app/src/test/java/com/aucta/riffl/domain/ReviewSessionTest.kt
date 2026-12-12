@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReviewSessionTest {
-    private fun track(name: String) = Track("/m/$name.mp3", name, null, "", "mp3")
+    private fun track(name: String) = Track("/m/$name.mp3", "/m", "$name.mp3", name, null, "")
     private val session = ReviewSession(listOf(track("a"), track("b")))
 
     @Test

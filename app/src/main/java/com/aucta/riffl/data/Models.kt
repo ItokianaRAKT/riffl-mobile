@@ -43,6 +43,10 @@ enum class Decision {
     @SerialName("skip") SKIP,
 
     @SerialName("delete") DELETE,
+    ;
+
+    /** Folder under `riffl/` that holds the files sorted this way. */
+    val folderName: String get() = name.lowercase()
 }
 
 @Serializable

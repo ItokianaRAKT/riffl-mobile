@@ -44,8 +44,8 @@ fun EditTrackSheet(
     onSave: (title: String, artist: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var title by rememberSaveable(track.path) { mutableStateOf(track.title) }
-    var artist by rememberSaveable(track.path) { mutableStateOf(track.artist.orEmpty()) }
+    var title by rememberSaveable(track.uri) { mutableStateOf(track.title) }
+    var artist by rememberSaveable(track.uri) { mutableStateOf(track.artist.orEmpty()) }
     val titleError = when {
         editor.titleMissing -> stringResource(R.string.edit_title_required)
         editor.error != null -> errorMessage(editor.error)
