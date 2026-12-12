@@ -67,6 +67,16 @@
     <string name="decision_keep">Keep</string>
     <string name="decision_note">DELETE : la suppression reste à confirmer.</string>
 
+    <!-- Track editing -->
+    <string name="edit_open">Modifier le titre et l’artiste</string>
+    <string name="edit_title">Modifier le morceau</string>
+    <string name="edit_title_label">Titre</string>
+    <string name="edit_artist_label">Artiste</string>
+    <string name="edit_artist_hint">Vide : l’artiste actuel est conservé.</string>
+    <string name="edit_title_required">Le titre est obligatoire.</string>
+    <string name="edit_note">Les tags sont réécrits et le fichier est renommé d’après le titre.</string>
+    <string name="edit_save">Enregistrer</string>
+
     <!-- Summary -->
     <string name="summary_caption">Session terminée</string>
     <string name="summary_title">Dossier trié</string>

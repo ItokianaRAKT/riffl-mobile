@@ -27,7 +27,11 @@ data class SessionUiState(
     /** Last failed action, shown once in a snackbar. */
     val actionError: ApiException? = null,
     val coverUrl: String? = null,
+    /** The title/artist sheet, when open. */
+    val editor: EditorState? = null,
 )
+
+data class EditorState(val saving: Boolean = false, val titleMissing: Boolean = false, val error: ApiException? = null)
 
 class SessionViewModel(
     folderPath: String,
@@ -86,6 +90,40 @@ class SessionViewModel(
         }
     }
 
+    fun openEditor() {
+        if (_state.value.session?.current != null) _state.update { it.copy(editor = EditorState()) }
+    }
+
+    fun closeEditor() = _state.update { it.copy(editor = null) }
+
+    /**
+     * Writes the tags and renames the file (`POST /action/rename`). A blank [artist] keeps the existing
+     * artist tag, as in the web app; title rules beyond "not blank" are the backend's.
+     */
+    fun rename(title: String, artist: String) {
+        val session = _state.value.session ?: return
+        val track = session.current ?: return
+        if (title.isBlank()) {
+            _state.update { it.copy(editor = EditorState(titleMissing = true)) }
+            return
+        }
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true, editor = EditorState(saving = true)) }
+        viewModelScope.launch {
+            try {
+                val result = api.rename(track.path, title.trim(), artist.trim().ifEmpty { null })
+                val renamed = track.copy(path = result.path, title = result.title, artist = result.artist ?: track.artist)
+                _state.update { it.copy(session = session.replaceCurrent(renamed), editor = null) }
+                // The old path is gone: reopen the stream under the new one where playback was.
+                syncPlayer(startAtMs = player.state.value.positionMs)
+            } catch (e: ApiException) {
+                _state.update { it.copy(editor = EditorState(error = e)) }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
     fun togglePlayback() = player.toggle()
 
     fun seekTo(positionMs: Long) = player.seekTo(positionMs)
@@ -111,10 +149,10 @@ class SessionViewModel(
         }
     }
 
-    private fun syncPlayer() {
+    private fun syncPlayer(startAtMs: Long = 0) {
         val current = _state.value.session?.current
         _state.update { it.copy(coverUrl = current?.let { track -> api.coverUrl(track.path) }) }
-        if (current == null) player.stop() else player.load(api.streamUrl(current.path))
+        if (current == null) player.stop() else player.load(api.streamUrl(current.path), startAtMs)
     }
 
     override fun onCleared() = player.release()

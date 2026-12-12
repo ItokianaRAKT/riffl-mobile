@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import com.aucta.riffl.data.Decision
 import com.aucta.riffl.domain.ReviewSession
 import com.aucta.riffl.domain.Track
+import com.aucta.riffl.ui.session.EditorState
 import com.aucta.riffl.ui.session.PlaybackState
 import com.aucta.riffl.ui.session.SessionActions
 import com.aucta.riffl.ui.session.SessionScreen
@@ -81,5 +82,16 @@ class SessionScreenTest {
         render(reviewing.copy(session = done))
         compose.onNodeWithText("Dossier trié").assertExists()
         compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun editSheet() {
+        var renamed: Pair<String, String>? = null
+        render(reviewing.copy(editor = EditorState()), SessionActions(onRename = { t, a -> renamed = t to a }))
+        compose.onNodeWithText("Modifier le morceau").assertExists()
+        compose.onRoot().captureRoboImage()
+
+        compose.onNodeWithText("Enregistrer").performClick()
+        assertEquals("Midnight City" to "M83", renamed)
     }
 }

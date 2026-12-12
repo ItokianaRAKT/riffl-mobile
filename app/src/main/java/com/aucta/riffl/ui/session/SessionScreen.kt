@@ -61,6 +61,9 @@ data class SessionActions(
     val onSeekBy: (Long) -> Unit = {},
     val onPause: () -> Unit = {},
     val onErrorShown: () -> Unit = {},
+    val onEdit: () -> Unit = {},
+    val onCloseEditor: () -> Unit = {},
+    val onRename: (title: String, artist: String) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -100,6 +103,10 @@ fun SessionScreen(state: SessionUiState, playback: PlaybackState, actions: Sessi
             }
             session.isComplete -> SummaryContent(session, state.busy, actions)
             else -> ReviewContent(state, playback, actions)
+        }
+        val track = session?.current
+        if (state.editor != null && track != null) {
+            EditTrackSheet(track, state.editor, actions.onRename, actions.onCloseEditor)
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 200.dp))
     }
