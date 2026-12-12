@@ -4,21 +4,6 @@ import com.aucta.riffl.domain.Track
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** A sorted file: enough to put it back where it was. */
-data class Move(
-    /** The chosen music folder. */
-    val root: String,
-    /** The file, now inside `riffl/<decision>/`. */
-    val document: String,
-    val sortedFolder: String,
-    /** The folder it came from. */
-    val parent: String,
-    val name: String,
-    /** [Track.folder] before the move. */
-    val folder: String,
-    val decision: Decision,
-)
-
 /**
  * Riffl's file organization on device storage, as in the web app: the chosen folder gets a
  * `riffl/` folder holding `keep/`, `skip/` and `delete/`, and every decision moves the file there.
