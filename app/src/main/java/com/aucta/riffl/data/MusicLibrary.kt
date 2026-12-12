@@ -51,6 +51,22 @@ class MusicLibrary(private val store: DocumentStore) {
         track(Document(uri, move.name, isDirectory = false), move.parent, move.folder)
     }
 
+    /**
+     * Writes the title, and [artist] unless null, into the tags, then renames the file after the
+     * title, keeping its extension. Same rules as the backend's rename.
+     */
+    suspend fun rename(track: Track, title: String, artist: String?): Track = io {
+        val clean = title.trim()
+        val name = if (track.extension.isEmpty()) clean else "$clean.${track.extension}"
+        checkTitle(clean, name)
+        if (store.children(track.parent).any { it.id != track.uri && it.name.equals(name, ignoreCase = true) }) {
+            throw StorageException(StorageException.NAME_CONFLICT, "$name already exists")
+        }
+        store.writeTags(track.uri, track.extension, clean, artist)
+        val uri = if (name == track.name) track.uri else store.rename(track.uri, name)
+        track.copy(uri = uri, name = name, title = clean, artist = artist ?: track.artist)
+    }
+
     suspend fun cover(track: Track): ByteArray? = io { runCatching { store.cover(track.uri) }.getOrNull() }
 
     private fun collect(directory: String, folder: String, into: MutableList<Track>) {
@@ -92,12 +108,25 @@ class MusicLibrary(private val store: DocumentStore) {
         }
     }
 
+    private fun checkTitle(title: String, fileName: String) {
+        val code = when {
+            title.isEmpty() -> StorageException.TITLE_MISSING
+            // Path separators and "..", plus what shared storage would silently replace with "_".
+            ".." in title || title.any { it < ' ' || it in FORBIDDEN_CHARACTERS } -> StorageException.TITLE_INVALID
+            fileName.toByteArray().size > MAX_FILE_NAME_BYTES -> StorageException.TITLE_TOO_LONG
+            else -> return
+        }
+        throw StorageException(code)
+    }
+
     private fun String.child(name: String) = if (isEmpty()) name else "$this/$name"
 
     private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 
     companion object {
         const val SORTED_FOLDER = "riffl"
+        private const val FORBIDDEN_CHARACTERS = "/\\:*?\"<>|"
+        private const val MAX_FILE_NAME_BYTES = 255
         val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "mp4", "wav", "ogg", "flac")
     }
 }

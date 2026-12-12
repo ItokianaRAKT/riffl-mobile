@@ -37,6 +37,9 @@ class FileDocumentStore : DocumentStore {
         return Tags(tag?.getFirst(FieldKey.TITLE), tag?.getFirst(FieldKey.ARTIST))
     }
 
+    override fun writeTags(document: String, extension: String, title: String, artist: String?) =
+        writeAudioTags(File(document), title, artist)
+
     override fun cover(document: String): ByteArray? =
         AudioFileIO.read(File(document)).tag?.firstArtwork?.binaryData
 }

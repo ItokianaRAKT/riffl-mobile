@@ -94,6 +94,37 @@ class MusicLibraryTest {
         expectFailure(StorageException.FILE_NOT_FOUND) { library.restore(move) }
     }
 
+    @Test
+    fun renameWritesTagsThenRenamesAfterTheTitle() = runTest {
+        tag(audio("Album/old.flac"), "Old", "Someone")
+        val track = library.scan(root.path).single()
+
+        val renamed = library.rename(track, " Night Drive ", null)
+
+        val file = File(root, "Album/Night Drive.flac")
+        assertFalse(File(root, "Album/old.flac").exists())
+        assertEquals(track.copy(uri = file.path, name = "Night Drive.flac", title = "Night Drive"), renamed)
+        assertEquals(Tags("Night Drive", "Someone"), FileDocumentStore().readTags(file.path))
+
+        library.rename(renamed, "Night Drive", "Chromatics")
+        assertEquals(Tags("Night Drive", "Chromatics"), FileDocumentStore().readTags(file.path))
+    }
+
+    @Test
+    fun renameRejectsBadTitlesAndTakenNamesWithoutTouchingTheFile() = runTest {
+        audio("a.mp3")
+        audio("B.mp3")
+        val a = library.scan(root.path).first()
+
+        expectFailure(StorageException.TITLE_MISSING) { library.rename(a, "  ", null) }
+        expectFailure(StorageException.TITLE_INVALID) { library.rename(a, "../up", null) }
+        expectFailure(StorageException.TITLE_INVALID) { library.rename(a, "AC/DC", null) }
+        expectFailure(StorageException.TITLE_TOO_LONG) { library.rename(a, "x".repeat(252), null) }
+        expectFailure(StorageException.NAME_CONFLICT) { library.rename(a, "b", null) }
+
+        assertEquals(Tags("", ""), FileDocumentStore().readTags(a.uri))
+    }
+
     private fun audio(relative: String): File {
         val file = File(root, relative).apply { parentFile!!.mkdirs() }
         val fixture = "/audio/tone." + relative.substringAfterLast('.')

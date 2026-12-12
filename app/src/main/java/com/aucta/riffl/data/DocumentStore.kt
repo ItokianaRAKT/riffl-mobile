@@ -22,6 +22,9 @@ interface DocumentStore {
     fun rename(document: String, name: String): String
     fun readTags(document: String): Tags
 
+    /** Writes [title], and [artist] unless null, into the tags of [document], whose file extension is [extension]. */
+    fun writeTags(document: String, extension: String, title: String, artist: String?)
+
     /** Embedded cover art, if any. */
     fun cover(document: String): ByteArray?
 }
@@ -34,5 +37,10 @@ class StorageException(val code: String, message: String? = null, cause: Throwab
         const val FILE_NOT_FOUND = "FILE_NOT_FOUND"
         const val NAME_CONFLICT = "NAME_CONFLICT"
         const val MOVE_FAILED = "MOVE_FAILED"
+        const val TITLE_MISSING = "TITLE_MISSING"
+        const val TITLE_INVALID = "TITLE_INVALID"
+        const val TITLE_TOO_LONG = "TITLE_TOO_LONG"
+        const val TAG_WRITE_FAILED = "TAG_WRITE_FAILED"
+        const val RENAME_FAILED = "RENAME_FAILED"
     }
 }
