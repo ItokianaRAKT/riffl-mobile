@@ -47,7 +47,8 @@ class RecentFolders(private val prefs: SharedPreferences) {
     }
 
     private companion object {
-        const val KEY = "recent_folders"
+        // A new key: folders saved under "recent_folders" were backend paths, unusable on device.
+        const val KEY = "device_folders"
         const val MAX = 6
     }
 }
