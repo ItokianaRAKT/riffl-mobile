@@ -10,7 +10,12 @@ import com.aucta.riffl.data.RecentFolders
 import com.aucta.riffl.data.RifflDatabase
 import com.aucta.riffl.data.StorageException
 import com.aucta.riffl.data.audioFile
+import com.aucta.riffl.data.writeAudioTags
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -71,13 +76,17 @@ class SessionViewModelTest {
 
     @After
     fun tearDown() {
+        // Tag reads may still be on their way back to Main: finish them before Main is reset.
+        runBlocking { opened.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } }
         db.close()
         Dispatchers.resetMain()
     }
 
+    private val opened = mutableListOf<SessionViewModel>()
+
     private suspend fun open() =
         SessionViewModel(root.path, MusicLibrary(FileDocumentStore()), db.history(), player, recents)
-            .also { it.state.first { state -> !state.loading } }
+            .also { opened += it; it.state.first { state -> !state.loading } }
 
     private suspend fun idle() = vm.state.first { !it.busy }
 
@@ -187,6 +196,16 @@ class SessionViewModelTest {
         assertNull(vm.state.value.editor)
         assertEquals(track.uri, player.loaded)
         assertEquals(42_000, player.loadedAt)
+    }
+
+    @Test
+    fun theCurrentAndNextTracksGetTheirTagsAfterTheScan() = runTest {
+        writeAudioTags(file("a.mp3"), "Night Drive", "Chromatics")
+        writeAudioTags(file("b.mp3"), "Kill for Love", "Chromatics")
+        vm = open()
+
+        val session = vm.state.first { it.session!!.tracks[1].artist != null }.session!!
+        assertEquals(listOf("Night Drive", "Kill for Love"), session.tracks.map { it.title })
     }
 
     @Test

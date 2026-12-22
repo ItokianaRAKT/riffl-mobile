@@ -53,4 +53,7 @@ data class ReviewSession(
         check(!isComplete) { "No current track" }
         return copy(tracks = tracks.toMutableList().apply { set(index, track) })
     }
+
+    /** Swaps in [track] for the track with the same URI, if still there (e.g. once its tags are read). */
+    fun update(track: Track): ReviewSession = copy(tracks = tracks.map { if (it.uri == track.uri) track else it })
 }

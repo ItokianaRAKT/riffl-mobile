@@ -8,6 +8,7 @@ import com.aucta.riffl.data.RecentFolders
 import com.aucta.riffl.data.SortHistory
 import com.aucta.riffl.data.StorageException
 import com.aucta.riffl.domain.ReviewSession
+import com.aucta.riffl.domain.Track
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -178,10 +179,20 @@ class SessionViewModel(
             return
         }
         player.load(current.uri, startAtMs)
+        val next = _state.value.session?.let { it.tracks.getOrNull(it.index + 1) }
         coverJob = viewModelScope.launch {
+            showTags(current)
             val cover = library.cover(current)
             _state.update { it.copy(cover = cover) }
+            // Read ahead, so the next track shows its real title at once.
+            next?.let { showTags(it) }
         }
+    }
+
+    // By URI on the latest state: a no-op if the track was renamed or sorted meanwhile.
+    private suspend fun showTags(track: Track) {
+        val tagged = library.withTags(track)
+        _state.update { it.copy(session = it.session?.update(tagged)) }
     }
 
     override fun onCleared() = player.release()

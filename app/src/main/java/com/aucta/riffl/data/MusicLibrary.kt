@@ -29,7 +29,7 @@ class MusicLibrary(private val store: DocumentStore) {
         Move(root, store.move(track.uri, track.parent, target), target, track.parent, track.name, track.folder, decision)
     }
 
-    /** Puts a sorted file back where it was and returns it as a track again. */
+    /** Puts a sorted file back where it was and returns it as a track again, without its tags. */
     suspend fun restore(move: Move): Track = io {
         requireFreeName(move.parent, move.name)
         val uri = store.move(move.document, move.sortedFolder, move.parent)
@@ -54,6 +54,19 @@ class MusicLibrary(private val store: DocumentStore) {
 
     suspend fun cover(track: Track): ByteArray? = io { runCatching { store.cover(track.uri) }.getOrNull() }
 
+    /**
+     * [track] with its title and artist read from the tags. Scans skip this (it opens the file,
+     * which made big folders take a minute), so call it for the tracks about to be shown.
+     */
+    suspend fun withTags(track: Track): Track = io {
+        // An unreadable tag keeps the file-name title, as the backend does.
+        val tags = runCatching { store.readTags(track.uri) }.getOrNull()
+        track.copy(
+            title = tags?.title?.takeIf { it.isNotBlank() } ?: track.title,
+            artist = tags?.artist?.takeIf { it.isNotBlank() } ?: track.artist,
+        )
+    }
+
     private fun collect(directory: String, folder: String, into: MutableList<Track>) {
         for (doc in store.children(directory).sortedBy { it.name.lowercase() }) {
             when {
@@ -64,18 +77,9 @@ class MusicLibrary(private val store: DocumentStore) {
         }
     }
 
-    private fun track(doc: Document, parent: String, folder: String): Track {
-        // An unreadable tag must not stop the scan: fall back to the file name, as the backend does.
-        val tags = runCatching { store.readTags(doc.id) }.getOrNull()
-        return Track(
-            uri = doc.id,
-            parent = parent,
-            name = doc.name,
-            title = tags?.title?.takeIf { it.isNotBlank() } ?: doc.name.substringBeforeLast('.'),
-            artist = tags?.artist?.takeIf { it.isNotBlank() },
-            folder = folder,
-        )
-    }
+    /** Titled after the file name until [withTags] reads the tags. */
+    private fun track(doc: Document, parent: String, folder: String) =
+        Track(uri = doc.id, parent = parent, name = doc.name, title = doc.name.substringBeforeLast('.'), artist = null, folder = folder)
 
     private fun sortedFolders(root: String): Map<Decision, String> {
         val riffl = directory(root, SORTED_FOLDER)
