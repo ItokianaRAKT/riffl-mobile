@@ -88,7 +88,7 @@ class SessionViewModelTest {
         SessionViewModel(root.path, MusicLibrary(FileDocumentStore()), db.history(), player, recents)
             .also { opened += it; it.state.first { state -> !state.loading } }
 
-    private suspend fun idle() = vm.state.first { !it.busy }
+    private suspend fun idle() = vm.state.first { !it.busy && it.moving == 0 }
 
     private fun file(relative: String) = File(root, relative)
 
@@ -123,6 +123,23 @@ class SessionViewModelTest {
         assertTrue(file("a.mp3").isFile)
         vm.errorShown()
         assertNull(vm.state.value.actionError)
+    }
+
+    @Test
+    fun aFailedMoveBringsItsTrackBackAndKeepsLaterDecisions() = runTest {
+        audioFile(root, "c.mp3")
+        vm = open()
+        file("riffl/keep/a.mp3").writeText("sorted earlier")
+        vm.decide(Decision.KEEP)
+        vm.decide(Decision.SKIP)
+        idle()
+
+        val session = vm.state.value.session!!
+        assertEquals(listOf("b", "a", "c"), session.tracks.map { it.title })
+        assertEquals(listOf(Decision.SKIP), session.decisions)
+        assertEquals(file("a.mp3").path, player.loaded)
+        assertTrue(file("riffl/skip/b.mp3").isFile)
+        assertEquals(StorageException.NAME_CONFLICT, vm.state.value.actionError?.code)
     }
 
     @Test
