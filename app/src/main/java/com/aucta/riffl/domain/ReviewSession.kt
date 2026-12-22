@@ -53,4 +53,20 @@ data class ReviewSession(
         check(!isComplete) { "No current track" }
         return copy(tracks = tracks.toMutableList().apply { set(index, track) })
     }
+
+    /**
+     * Moving decided [track]'s file failed: it becomes current again, and the decisions taken
+     * since (whose moves went on) are kept.
+     */
+    fun revert(track: Track): ReviewSession {
+        val position = tracks.indexOfFirst { it.uri == track.uri }
+        if (position !in 0 until index) return this
+        return copy(
+            tracks = tracks.toMutableList().apply { add(index - 1, removeAt(position)) },
+            decisions = decisions.toMutableList().apply { removeAt(position) },
+        )
+    }
+
+    /** Swaps in [track] for the track with the same URI, if still there (e.g. once its tags are read). */
+    fun update(track: Track): ReviewSession = copy(tracks = tracks.map { if (it.uri == track.uri) track else it })
 }

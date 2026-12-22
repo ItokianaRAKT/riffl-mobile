@@ -1,18 +1,82 @@
+<p align="center"><img src="design/logo.jpg" alt="Riffl logo" width="120"></p>
+
 # Riffl (Android)
 
 Standalone Android app for **Riffl**: review a music folder on your phone track by track and sort
 each file into **keep**, **archive** or **delete**. Everything happens on the device: no server,
 no account, no network access (the app does not even request the `INTERNET` permission).
 
-Kotlin, Jetpack Compose, Material 3. The UI follows `design/interface.png` (sorting session) and
-`design/explorateur.jpg` (folder selection). `../riffl-web` and `../riffl-backend` describe the
-product's behavior; they are references, not runtime dependencies.
+Kotlin, Jetpack Compose, Material 3. `../riffl-web` and `../riffl-backend` describe the product's
+behavior; they are references, not runtime dependencies.
 
-## Running it
+<table>
+  <tr>
+    <th>Folder selection</th>
+    <th>Sorting session</th>
+  </tr>
+  <tr>
+    <td><img src="design/screenshots/folder-selection.png" alt="Folder selection screen" width="260"></td>
+    <td><img src="design/screenshots/sorting-session.png" alt="Sorting session screen" width="260"></td>
+  </tr>
+</table>
 
-1. Build and install: `./gradlew installDebug` (or Run from Android Studio). Android 8.0+ (API 26).
-2. On the folder screen, tap **Parcourir un autre dossier…** and pick a music folder in the system
+These are rendered by the screen tests (see [Tests](#tests)). The design references they follow are
+`design/explorateur.jpg` (folder selection) and `design/interface.png` (sorting session).
+
+## Installing it on a phone
+
+Riffl is not published on any store yet: you build the APK yourself and install it. Requirements:
+Android 8.0+ (API 26) on the phone, JDK 17+ and the Android SDK on the computer (installing
+Android Studio gives you both).
+
+Build the APK:
+
+```bash
+./gradlew assembleDebug
+# → app/build/outputs/apk/debug/app-debug.apk
+```
+
+Then pick one of these ways to get it onto the phone.
+
+### Option A: over USB with adb (recommended)
+
+1. On the phone, enable developer options: **Settings → About phone**, tap **Build number** seven
+   times.
+2. In **Settings → System → Developer options**, turn on **USB debugging**.
+3. Plug the phone in and accept the *Allow USB debugging?* prompt on the phone.
+4. Check it is seen, then install:
+
+   ```bash
+   adb devices                 # the phone must be listed as "device", not "unauthorized"
+   ./gradlew installDebug      # or: adb install -r app/build/outputs/apk/debug/app-debug.apk
+   ```
+
+From Android Studio, the same thing is: select the phone in the device list, then **Run ▶**.
+
+On Android 11+ you can skip the cable: **Developer options → Wireless debugging → Pair device with
+pairing code**, then `adb pair <ip>:<pairing-port>` and `adb connect <ip>:<port>` before
+`./gradlew installDebug`.
+
+### Option B: copy the APK file
+
+1. Send `app-debug.apk` to the phone (USB file transfer, cloud drive, messaging app…).
+2. Open it from the phone's file manager or downloads.
+3. Android asks to allow installs from that app (**Install unknown apps**): allow it once, go back,
+   and tap **Install**. Play Protect may warn about an unknown developer; choose to install anyway.
+
+### Updating and uninstalling
+
+Installing a newer build over the old one keeps the app's data (picked folders, undo history).
+The APK is signed with your machine's debug key: an APK built on another computer has a different
+signature, and Android refuses to install it over yours (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+Uninstall first in that case (`adb uninstall com.aucta.riffl`); sorted files stay where they are,
+only the undo history is lost.
+
+## First launch
+
+1. On the folder screen, tap **Parcourir un autre dossier…** and pick a music folder in the system
    picker, then **Utiliser ce dossier** / **Autoriser**.
+2. Tap **Lancer le tri**.
 
 That is the only setup. No runtime permission is asked: the folder picker's grant is the user's
 consent, and it covers reading, moving, renaming and re-tagging the files inside that folder. The
@@ -125,3 +189,4 @@ images.
 - Moves rely on the provider supporting `DocumentsContract.moveDocument` (local storage and SD
   cards do); cloud providers shown in the picker may refuse, which is reported as a move error.
 - Not yet run on a device or emulator: verified with unit, Robolectric UI and screenshot tests.
+- Only debug builds are installable: the release build type has no signing config, and there is no store listing.

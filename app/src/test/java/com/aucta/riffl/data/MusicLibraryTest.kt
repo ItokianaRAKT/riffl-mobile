@@ -41,9 +41,18 @@ class MusicLibraryTest {
         val tracks = library.scan(root.path)
 
         assertEquals(listOf("Album/a.flac", "b.mp3", "Tagged.mp3"), tracks.map { it.folder.child(it.name) })
-        assertEquals(listOf("a", "b", "Night Drive"), tracks.map { it.title })
-        assertEquals("Chromatics", tracks[2].artist)
+        assertEquals(listOf("a", "b", "Tagged"), tracks.map { it.title })
         assertEquals(File(root, "Album").path, tracks[0].parent)
+    }
+
+    @Test
+    fun withTagsReadsTitleAndArtistAndKeepsTheFileNameOtherwise() = runTest {
+        tag(audio("Tagged.mp3"), "Night Drive", "Chromatics")
+        audio("plain.mp3")
+        val (plain, tagged) = library.scan(root.path)
+
+        assertEquals(plain, library.withTags(plain))
+        assertEquals(tagged.copy(title = "Night Drive", artist = "Chromatics"), library.withTags(tagged))
     }
 
     @Test

@@ -45,6 +45,17 @@ class ReviewSessionTest {
     }
 
     @Test
+    fun revertMakesTheFailedTrackCurrentAndKeepsLaterDecisions() {
+        val three = ReviewSession(listOf(track("a"), track("b"), track("c")))
+        val reverted = three.decide(Decision.KEEP).decide(Decision.SKIP).revert(track("a"))
+
+        assertEquals(listOf("b", "a", "c"), reverted.tracks.map { it.title })
+        assertEquals(listOf(Decision.SKIP), reverted.decisions)
+        assertEquals("a", reverted.current?.title)
+        assertEquals(reverted, reverted.revert(track("c")))
+    }
+
+    @Test
     fun replaceCurrentOnlyTouchesCurrentTrack() {
         val renamed = session.decide(Decision.KEEP).replaceCurrent(track("B2"))
 

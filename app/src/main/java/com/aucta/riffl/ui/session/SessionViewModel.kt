@@ -8,7 +8,9 @@ import com.aucta.riffl.data.RecentFolders
 import com.aucta.riffl.data.SortHistory
 import com.aucta.riffl.data.StorageException
 import com.aucta.riffl.domain.ReviewSession
+import com.aucta.riffl.domain.Track
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +19,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 data class SessionUiState(
     /** The chosen music folder (a document URI). */
@@ -24,8 +29,10 @@ data class SessionUiState(
     val loading: Boolean = true,
     val loadError: StorageException? = null,
     val session: ReviewSession? = null,
-    /** A sort, undo or rename is in progress; further ones are ignored meanwhile. */
+    /** An undo or rename is in progress; further actions are ignored meanwhile. */
     val busy: Boolean = false,
+    /** Decisions already shown whose files are still being moved, in order. */
+    val moving: Int = 0,
     /** Last failed action, shown once in a snackbar. */
     val actionError: StorageException? = null,
     /** Embedded art of the current track. */
@@ -81,18 +88,34 @@ class SessionViewModel(
         }
     }
 
+    /**
+     * Shows the next track at once and moves the file behind it: waiting for storage made every
+     * decision lag. If the move fails, the track comes back as current with the error.
+     */
     fun decide(decision: Decision) {
-        val session = _state.value.session ?: return
-        val track = session.current ?: return
-        runAction {
-            history.record(library.sort(_state.value.folderPath, track, decision))
-            _state.update { it.copy(session = session.decide(decision)) }
+        val state = _state.value
+        val track = state.session?.current ?: return
+        if (state.busy) return
+        _state.update { it.copy(session = state.session.decide(decision), moving = it.moving + 1) }
+        syncPlayer()
+        viewModelScope.launch {
+            // Leaving the screen must not drop a decision the user already saw applied.
+            withContext(NonCancellable) {
+                try {
+                    storage.withLock { history.record(library.sort(state.folderPath, track, decision)) }
+                } catch (e: StorageException) {
+                    _state.update { it.copy(session = it.session?.revert(track), actionError = e) }
+                    syncPlayer()
+                } finally {
+                    _state.update { it.copy(moving = it.moving - 1) }
+                }
+            }
         }
     }
 
     /** Puts the folder's last sorted file back, even one sorted in an earlier session. */
     fun undo() {
-        val session = _state.value.session ?: return
+        if (_state.value.session == null) return
         runAction {
             val move = history.last(_state.value.folderPath) ?: return@runAction
             val track = try {
@@ -103,7 +126,7 @@ class SessionViewModel(
                 throw e
             }
             history.forget(move)
-            _state.update { it.copy(session = session.restore(track)) }
+            _state.update { it.copy(session = it.session?.restore(track)) }
         }
     }
 
@@ -124,14 +147,15 @@ class SessionViewModel(
             _state.update { it.copy(editor = EditorState(titleMissing = true)) }
             return
         }
-        if (_state.value.busy) return
+        // A failed pending move would change the current track under the rename.
+        if (_state.value.busy || _state.value.moving > 0) return
         _state.update { it.copy(busy = true, editor = EditorState(saving = true)) }
         // The file gets rewritten: let go of it, then reopen it (maybe under a new URI) where playback was.
         val position = player.state.value.positionMs
         player.stop()
         viewModelScope.launch {
             try {
-                val renamed = library.rename(track, title, artist.trim().ifEmpty { null })
+                val renamed = storage.withLock { library.rename(track, title, artist.trim().ifEmpty { null }) }
                 _state.update { it.copy(session = session.replaceCurrent(renamed), editor = null) }
             } catch (e: StorageException) {
                 _state.update { it.copy(editor = EditorState(error = e)) }
@@ -157,7 +181,7 @@ class SessionViewModel(
         _state.update { it.copy(busy = true) }
         viewModelScope.launch {
             try {
-                action()
+                storage.withLock { action() }
                 syncPlayer()
             } catch (e: StorageException) {
                 _state.update { it.copy(actionError = e) }
@@ -166,6 +190,9 @@ class SessionViewModel(
             }
         }
     }
+
+    /** One storage change at a time, in the order asked: an undo waits for the moves before it. */
+    private val storage = Mutex()
 
     private var coverJob: Job? = null
 
@@ -178,10 +205,20 @@ class SessionViewModel(
             return
         }
         player.load(current.uri, startAtMs)
+        val next = _state.value.session?.let { it.tracks.getOrNull(it.index + 1) }
         coverJob = viewModelScope.launch {
+            showTags(current)
             val cover = library.cover(current)
             _state.update { it.copy(cover = cover) }
+            // Read ahead, so the next track shows its real title at once.
+            next?.let { showTags(it) }
         }
+    }
+
+    // By URI on the latest state: a no-op if the track was renamed or sorted meanwhile.
+    private suspend fun showTags(track: Track) {
+        val tagged = library.withTags(track)
+        _state.update { it.copy(session = it.session?.update(tagged)) }
     }
 
     override fun onCleared() = player.release()

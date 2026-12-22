@@ -15,3 +15,6 @@
 local.properties
 /.idea/
 /.kotlin
+
+# Design drafts and screenshots; files the README shows are already tracked (git add -f for new ones).
+design/
