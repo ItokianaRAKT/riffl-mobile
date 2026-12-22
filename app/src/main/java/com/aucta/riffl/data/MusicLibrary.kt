@@ -3,6 +3,7 @@ package com.aucta.riffl.data
 import com.aucta.riffl.domain.Track
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Riffl's file organization on device storage, as in the web app: the chosen folder gets a
@@ -13,11 +14,12 @@ class MusicLibrary(private val store: DocumentStore) {
 
     /** Creates `riffl/keep`, `riffl/skip` and `riffl/delete` in [root] when missing. */
     suspend fun prepare(root: String) {
-        io { sortedFolders(root) }
+        io { folders.remove(root); sortedFolders(root) }
     }
 
     /** Audio files under [root], by name, leaving out `riffl/` folders (already sorted) and hidden ones. */
     suspend fun scan(root: String): List<Track> = io {
+        folders.remove(root)
         sortedFolders(root)
         buildList { collect(root, "", this) }
     }
@@ -25,8 +27,13 @@ class MusicLibrary(private val store: DocumentStore) {
     /** Moves [track] into `riffl/<decision>/` of [root]; the returned move undoes it. */
     suspend fun sort(root: String, track: Track, decision: Decision): Move = io {
         val target = sortedFolders(root).getValue(decision)
-        requireFreeName(target, track.name)
-        Move(root, store.move(track.uri, track.parent, target), target, track.parent, track.name, track.folder, decision)
+        try {
+            requireFreeName(target, track.name)
+            Move(root, store.move(track.uri, track.parent, target), target, track.parent, track.name, track.folder, decision)
+        } catch (e: StorageException) {
+            folders.remove(root) // the sorted folders may have been moved or deleted outside Riffl
+            throw e
+        }
     }
 
     /** Puts a sorted file back where it was and returns it as a track again, without its tags. */
@@ -81,9 +88,12 @@ class MusicLibrary(private val store: DocumentStore) {
     private fun track(doc: Document, parent: String, folder: String) =
         Track(uri = doc.id, parent = parent, name = doc.name, title = doc.name.substringBeforeLast('.'), artist = null, folder = folder)
 
-    private fun sortedFolders(root: String): Map<Decision, String> {
+    // Looked up once per scan: listing the root (hundreds of files) on every move made sorting lag.
+    private val folders = ConcurrentHashMap<String, Map<Decision, String>>()
+
+    private fun sortedFolders(root: String): Map<Decision, String> = folders.getOrPut(root) {
         val riffl = directory(root, SORTED_FOLDER)
-        return Decision.entries.associateWith { directory(riffl, it.folderName) }
+        Decision.entries.associateWith { directory(riffl, it.folderName) }
     }
 
     private fun directory(parent: String, name: String): String =
