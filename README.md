@@ -20,7 +20,8 @@ behavior; they are references, not runtime dependencies.
   </tr>
 </table>
 
-These are rendered by the screen tests (see [Tests](#tests)). The design references they follow are
+These are JVM renders of the real screens, as in the screen tests (see [Tests](#tests)); the session
+shows a track with embedded cover art. The design references they follow are
 `design/explorateur.jpg` (folder selection) and `design/interface.png` (sorting session).
 
 ## Installing it on a phone
